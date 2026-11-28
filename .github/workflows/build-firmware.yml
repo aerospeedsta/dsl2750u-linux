@@ -50,8 +50,9 @@ jobs:
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "Building Linux $LINUX_VER firmware tag: $VER"
 
-      - name: Cache strict MIPS-I soft-float toolchain
-        uses: actions/cache@v4
+      - name: Restore strict MIPS-I soft-float toolchain cache
+        id: toolchain-cache
+        uses: actions/cache/restore@v4
         with:
           path: toolchain
           key: mips1-muslsf-toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/01-build-toolchain.sh') }}
@@ -72,6 +73,13 @@ jobs:
 
       - name: Stage 1 — Build MIPS-I soft-float toolchain (cached)
         run: ./build.sh --toolchain
+
+      - name: Save strict MIPS-I soft-float toolchain cache
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: toolchain
+          key: mips1-muslsf-toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/01-build-toolchain.sh') }}
 
       - name: Stage 2 — Build static MIPS-I userspace & fetch firmware blobs (cached)
         run: ./build.sh --userspace

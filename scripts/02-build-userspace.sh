@@ -32,24 +32,33 @@ STRIP="${CC%gcc}strip"
 CFLAGS="-march=mips1 -msoft-float -EB -Os -static"
 
 fetch() {
-  local url="$1" file="$DL_DIR/$2"
+  local url="$1" file="$DL_DIR/$2" fallback="${3:-}"
   if [ ! -f "$file" ]; then
     echo "[userspace] Downloading $2 ..."
-    curl -fsSL "$url" -o "$file.tmp" && mv "$file.tmp" "$file"
+    if curl -fsSL --connect-timeout 20 --max-time 120 --retry 2 --retry-delay 3 "$url" -o "$file.tmp"; then
+      mv "$file.tmp" "$file"
+    elif [ -n "$fallback" ]; then
+      echo "[userspace] Primary failed for $2; trying fallback mirror ..."
+      rm -f "$file.tmp"
+      curl -fsSL --connect-timeout 20 --max-time 120 --retry 2 --retry-delay 3 "$fallback" -o "$file.tmp" && mv "$file.tmp" "$file"
+    else
+      rm -f "$file.tmp"
+      return 1
+    fi
   fi
 }
 
 echo "[userspace] Fetching upstream tarballs ..."
-fetch "https://busybox.net/downloads/busybox-${BUSYBOX_VER}.tar.bz2" "busybox-${BUSYBOX_VER}.tar.bz2"
-fetch "https://matt.ucc.asn.au/dropbear/releases/dropbear-${DROPBEAR_VER}.tar.bz2" "dropbear-${DROPBEAR_VER}.tar.bz2"
-fetch "https://thekelleys.org.uk/dnsmasq/dnsmasq-${DNSMASQ_VER}.tar.xz" "dnsmasq-${DNSMASQ_VER}.tar.xz"
-fetch "https://git.zx2c4.com/wireguard-tools/snapshot/wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz" "wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz"
+fetch "https://busybox.net/downloads/busybox-${BUSYBOX_VER}.tar.bz2" "busybox-${BUSYBOX_VER}.tar.bz2" "https://sources.buildroot.net/busybox/busybox-${BUSYBOX_VER}.tar.bz2"
+fetch "https://matt.ucc.asn.au/dropbear/releases/dropbear-${DROPBEAR_VER}.tar.bz2" "dropbear-${DROPBEAR_VER}.tar.bz2" "https://sources.buildroot.net/dropbear/dropbear-${DROPBEAR_VER}.tar.bz2"
+fetch "https://thekelleys.org.uk/dnsmasq/dnsmasq-${DNSMASQ_VER}.tar.xz" "dnsmasq-${DNSMASQ_VER}.tar.xz" "https://sources.buildroot.net/dnsmasq/dnsmasq-${DNSMASQ_VER}.tar.xz"
+fetch "https://git.zx2c4.com/wireguard-tools/snapshot/wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz" "wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz" "https://sources.buildroot.net/wireguard-tools/wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz"
 fetch "https://github.com/openwrt/libnl-tiny/archive/refs/heads/master.tar.gz" "libnl-tiny.tar.gz"
-fetch "https://w1.fi/releases/hostapd-${HOSTAPD_VER}.tar.gz" "hostapd-${HOSTAPD_VER}.tar.gz"
-fetch "https://w1.fi/releases/wpa_supplicant-${WPA_SUPPLICANT_VER}.tar.gz" "wpa_supplicant-${WPA_SUPPLICANT_VER}.tar.gz"
-fetch "https://www.netfilter.org/projects/libmnl/files/libmnl-${LIBMNL_VER}.tar.bz2" "libmnl-${LIBMNL_VER}.tar.bz2"
-fetch "https://www.netfilter.org/projects/libnftnl/files/libnftnl-${LIBNFTNL_VER}.tar.xz" "libnftnl-${LIBNFTNL_VER}.tar.xz"
-fetch "https://www.netfilter.org/projects/nftables/files/nftables-${NFTABLES_VER}.tar.xz" "nftables-${NFTABLES_VER}.tar.xz"
+fetch "https://w1.fi/releases/hostapd-${HOSTAPD_VER}.tar.gz" "hostapd-${HOSTAPD_VER}.tar.gz" "https://sources.buildroot.net/hostapd/hostapd-${HOSTAPD_VER}.tar.gz"
+fetch "https://w1.fi/releases/wpa_supplicant-${WPA_SUPPLICANT_VER}.tar.gz" "wpa_supplicant-${WPA_SUPPLICANT_VER}.tar.gz" "https://sources.buildroot.net/wpa_supplicant/wpa_supplicant-${WPA_SUPPLICANT_VER}.tar.gz"
+fetch "https://www.netfilter.org/projects/libmnl/files/libmnl-${LIBMNL_VER}.tar.bz2" "libmnl-${LIBMNL_VER}.tar.bz2" "https://sources.buildroot.net/libmnl/libmnl-${LIBMNL_VER}.tar.bz2"
+fetch "https://www.netfilter.org/projects/libnftnl/files/libnftnl-${LIBNFTNL_VER}.tar.xz" "libnftnl-${LIBNFTNL_VER}.tar.xz" "https://sources.buildroot.net/libnftnl/libnftnl-${LIBNFTNL_VER}.tar.xz"
+fetch "https://www.netfilter.org/projects/nftables/files/nftables-${NFTABLES_VER}.tar.xz" "nftables-${NFTABLES_VER}.tar.xz" "https://sources.buildroot.net/nftables/nftables-${NFTABLES_VER}.tar.xz"
 
 # 1. BusyBox
 if [ ! -x "$STAGE/bin/busybox" ]; then
@@ -224,8 +233,8 @@ fi
 
 # 9. Upstream Wi-Fi firmware blobs + regulatory.db (redistributable from kernel.org)
 echo "[userspace] Fetching upstream Wi-Fi firmware blobs (rtl8192ee, rtw8821a, regulatory.db) ..."
-fetch "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtlwifi/rtl8192eefw.bin" "rtl8192eefw.bin"
-fetch "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtw88/rtw8821a_fw.bin" "rtw8821a_fw.bin"
+fetch "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtlwifi/rtl8192eefw.bin" "rtl8192eefw.bin" "https://gitlab.com/kernel-firmware/linux-firmware/-/raw/main/rtlwifi/rtl8192eefw.bin"
+fetch "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtw88/rtw8821a_fw.bin" "rtw8821a_fw.bin" "https://gitlab.com/kernel-firmware/linux-firmware/-/raw/main/rtw88/rtw8821a_fw.bin"
 fetch "https://git.kernel.org/pub/scm/linux/kernel/git/sforshee/wireless-regdb.git/plain/regulatory.db" "regulatory.db"
 fetch "https://git.kernel.org/pub/scm/linux/kernel/git/sforshee/wireless-regdb.git/plain/regulatory.db.p7s" "regulatory.db.p7s"
 cp "$DL_DIR/rtl8192eefw.bin" "$STAGE/lib/firmware/rtlwifi/rtl8192eefw.bin"
