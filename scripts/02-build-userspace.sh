@@ -128,7 +128,8 @@ if [ ! -x "$STAGE/usr/bin/wg" ]; then
   echo "[userspace] Building wireguard-tools ${WIREGUARD_TOOLS_VER} ..."
   rm -rf "$US_BUILD/wireguard-tools-${WIREGUARD_TOOLS_VER}"
   tar -xJf "$DL_DIR/wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz" -C "$US_BUILD"
-  make -C "$US_BUILD/wireguard-tools-${WIREGUARD_TOOLS_VER}/src" -j"$JOBS" CC="$CC" CFLAGS="$CFLAGS" LDFLAGS="-static" wg
+  CFLAGS="$CFLAGS" LDFLAGS="-static" \
+    make -C "$US_BUILD/wireguard-tools-${WIREGUARD_TOOLS_VER}/src" -j"$JOBS" CC="$CC" PLATFORM=linux wg
   cp "$US_BUILD/wireguard-tools-${WIREGUARD_TOOLS_VER}/src/wg" "$STAGE/usr/bin/wg"
   "$STRIP" "$STAGE/usr/bin/wg"
 fi
