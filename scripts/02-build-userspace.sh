@@ -181,7 +181,7 @@ CONFIG_NO_DUMP_STATE=y
 EOF
   PKG_CONFIG_PATH="$SYS_STAGE/lib/pkgconfig" \
     make -C "$US_BUILD/hostapd-${HOSTAPD_VER}/hostapd" -j"$JOBS" \
-    CC="$CC" EXTRA_CFLAGS="-march=mips1 -msoft-float -EB -Os -I$SYS_STAGE/include" \
+    CC="$CC" EXTRA_CFLAGS="-march=mips1 -msoft-float -EB -Os -D_GNU_SOURCE -I$SYS_STAGE/include" \
     LDFLAGS="-static -L$SYS_STAGE/lib" LIBS="-lnl-tiny" hostapd
   cp "$US_BUILD/hostapd-${HOSTAPD_VER}/hostapd/hostapd" "$STAGE/usr/sbin/hostapd"
   "$STRIP" "$STAGE/usr/sbin/hostapd"
@@ -212,7 +212,7 @@ CONFIG_NO_CONFIG_WRITE=y
 EOF
   PKG_CONFIG_PATH="$SYS_STAGE/lib/pkgconfig" \
     make -C "$US_BUILD/wpa_supplicant-${WPA_SUPPLICANT_VER}/wpa_supplicant" -j"$JOBS" \
-    CC="$CC" EXTRA_CFLAGS="-march=mips1 -msoft-float -EB -Os -I$SYS_STAGE/include" \
+    CC="$CC" EXTRA_CFLAGS="-march=mips1 -msoft-float -EB -Os -D_GNU_SOURCE -I$SYS_STAGE/include" \
     LDFLAGS="-static -L$SYS_STAGE/lib" LIBS="-lnl-tiny" wpa_supplicant
   cp "$US_BUILD/wpa_supplicant-${WPA_SUPPLICANT_VER}/wpa_supplicant/wpa_supplicant" "$STAGE/usr/sbin/wpa_supplicant"
   "$STRIP" "$STAGE/usr/sbin/wpa_supplicant"
