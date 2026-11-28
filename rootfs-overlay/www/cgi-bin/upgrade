@@ -1,0 +1,39 @@
+#!/bin/sh
+. /usr/lib/webui.sh
+require_session
+require_post
+[ "$HTTP_X_ROUTER_REQUEST" = upgrade ] ||
+    reply '403 Forbidden' 'Use the Firmware tab.'
+[ "$CONTENT_TYPE" = application/octet-stream ] ||
+    reply '415 Unsupported Media Type' 'Expected a raw firmware image.'
+
+sha256=${QUERY_STRING#sha256=}
+[ "$sha256" != "$QUERY_STRING" ] && [ "${#sha256}" = 64 ] ||
+    reply '400 Bad Request' 'Enter the 64-digit SHA-256 checksum.'
+case "$sha256" in *[!0-9a-fA-F]*) reply '400 Bad Request' 'Invalid SHA-256 checksum.' ;; esac
+
+case "$CONTENT_LENGTH" in
+    ''|0*|*[!0-9]*) reply '400 Bad Request' 'Invalid upload size.' ;;
+esac
+[ "${#CONTENT_LENGTH}" -le 7 ] && [ "$CONTENT_LENGTH" -le "$((0x670000 + 160))" ] ||
+    reply '413 Content Too Large' 'Firmware image exceeds the partition size.'
+[ "$CONTENT_LENGTH" -gt 160 ] ||
+    reply '400 Bad Request' 'Firmware image is too short.'
+
+exec 9>"$queue/upgrade.lock"
+busybox flock -n 9 ||
+    reply '409 Conflict' 'Another firmware image is being checked.'
+image=$(mktemp "$queue/upgrade.XXXXXX") ||
+    reply '500 Internal Server Error' 'Could not create the upload file.'
+trap 'rm -f "$image"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# The timeout watchdog can outlive dd. Keep the lock in the CGI shell.
+timeout -k 1 120 dd bs=65536 iflag=fullblock,count_bytes count="$CONTENT_LENGTH" \
+    of="$image" status=none 9>&- &&
+    [ "$(wc -c < "$image")" -eq "$CONTENT_LENGTH" ] ||
+    reply '400 Bad Request' 'Could not receive the complete firmware image.'
+
+message=$(/usr/sbin/sysupgrade --check-only --sha256 "$sha256" "$image" 2>&1) ||
+    reply '400 Bad Request' "$message"
+reply '200 OK' "$message"

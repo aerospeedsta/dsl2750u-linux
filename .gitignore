@@ -1,0 +1,25 @@
+# Build outputs & downloaded upstream archives
+build/
+downloads/
+toolchain/
+*.img
+*.img.sha256
+*.sqsh
+*.lzma
+*.o
+*.ko
+*.cmd
+__pycache__/
+*.pyc
+
+# Local device-specific secrets & proprietary stock flash dumps
+local/
+hardware_capture/
+rootfs-overlay/etc/router.conf
+rootfs-overlay/root/.ssh/authorized_keys
+rootfs-overlay/etc/dropbear/dropbear_*_host_key
+
+# Editor / OS junk
+.DS_Store
+*~
+\#*#

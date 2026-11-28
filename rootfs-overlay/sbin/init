@@ -1,0 +1,6 @@
+#!/bin/sh
+/etc/init.d/rcS
+while true; do
+    /bin/sh </dev/ttyS0 >/dev/ttyS0 2>&1
+    sleep 1
+done

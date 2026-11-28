@@ -1,0 +1,17 @@
+#!/bin/sh
+. /usr/lib/webui.sh
+require_session
+
+headers '200 OK'
+printf '\r\n'
+uname -a
+uptime
+grep -E 'MemTotal|MemAvailable' /proc/meminfo
+echo '--- INTERFACES ---'
+ip -br addr 2>/dev/null || ip addr show | grep -E '^[0-9]+:|inet '
+echo '--- DHCP LEASES ---'
+cat /tmp/dhcp.leases 2>/dev/null || echo '(none)'
+echo '--- WIREGUARD ---'
+[ ! -d /sys/class/net/wg0 ] && echo '(inactive)' || echo wg0
+echo '--- SETTINGS ---'
+awk -v output=public -f /usr/lib/router-url.awk -f /usr/lib/router-config.awk "$queue/router.conf"

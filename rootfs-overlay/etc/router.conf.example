@@ -1,0 +1,37 @@
+# Router runtime configuration template (copy to local/router.conf to customize).
+# Parsed strictly as data (never sourced by shell).
+MODE="dual_ap"
+
+# Wireless uplink credentials (used by uplink5g_ap2g / uplink2g_ap5g modes).
+UPLINK_SSID=""
+UPLINK_PSK=""
+
+# Outgoing AP credentials (default passphrase: changeme123, stored as SSID-bound PBKDF2-HMAC-SHA1 PMK).
+AP_SSID="DSL2750U-2G"
+AP_PSK="9d5382b768cff8264dfed42d676be3da47fa88205e35522fbd8d4ac2223429d4"
+AP2G_SSID=""
+AP2G_PSK=""
+AP2G_CHAN="6"
+AP5G_SSID="DSL2750U-5G"
+AP5G_PSK="4ee1288b1ff6a48fc3a57321ede26ca0903b116a091addb95a264b5c9e41f4fd"
+AP5G_CHAN="36"
+
+# LAN & isolated TV/IoT VLAN (br-vlan bridges eth0.20 + optional Wi-Fi band).
+LAN_IP="192.168.1.1"
+VLAN_TV_ENABLE="1"
+VLAN_TV_ID="20"
+VLAN_TV_IP="192.168.20.1"
+VLAN_TV_ISOLATE="1"
+VLAN_TV_WIFI="none"
+
+# Smart-TV adblock & DNS anti-bypass (blocks forwarded port 53/853 on TV VLAN).
+ADBLOCK_ENABLE="1"
+DNS_FORCE="1"
+
+# Optional WireGuard VPN (e.g. Cloudflare WARP). Keep WG_PRIVKEY in local/router.conf only!
+WG_ENABLE="0"
+WG_PRIVKEY=""
+WG_ADDR="172.16.0.2/32"
+WG_PEER_PUBKEY=""
+WG_PEER_ENDPOINT=""
+WG_VLAN_ONLY="1"

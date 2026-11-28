@@ -1,0 +1,616 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DSL-2750U</title><style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f8fafc;--sf:#fff;--b:#e2e8f0;--tx:#0f172a;--mu:#475569;--su:#94a3b8;--ac:#2563eb;--al:#eff6ff;--ok:#16a34a;--wn:#d97706;--er:#dc2626;--ob:#f0fdf4;--eb:#fef2f2;--r:7px;--sb:200px}
+[data-theme=dark]{--bg:#0f172a;--sf:#1e293b;--b:#334155;--tx:#f1f5f9;--mu:#94a3b8;--su:#475569;--ac:#3b82f6;--al:#1e3a5f;--ok:#22c55e;--wn:#f59e0b;--er:#f87171;--ob:#052e16;--eb:#450a0a}
+body{font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;min-height:100vh}
+.sh{display:flex;flex:1}
+.sb{width:var(--sb);background:var(--sf);border-right:1px solid var(--b);display:flex;flex-direction:column;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto}
+.mn{flex:1;overflow-y:auto;height:100vh}
+.tbr{display:none;align-items:center;justify-content:space-between;padding:0 14px;height:48px;background:var(--sf);border-bottom:1px solid var(--b);position:sticky;top:0;z-index:30}
+.ni{display:flex;align-items:center;gap:8px;padding:7px 13px;cursor:pointer;color:var(--mu);border-left:3px solid transparent;font-size:.82rem}
+.ni:hover{background:var(--bg);color:var(--tx)}
+.ni.on{color:var(--ac);border-left-color:var(--ac);background:var(--al);font-weight:500}
+.ni svg{width:15px;height:15px;flex-shrink:0;stroke-width:1.75;fill:none;stroke:currentColor}
+.pg{display:none;padding:22px 24px;max-width:840px}
+.pg.on{display:block}
+h2{font-size:1rem;font-weight:600;margin-bottom:2px}
+p.d{font-size:.77rem;color:var(--mu);margin-bottom:16px}
+.cd{background:var(--sf);border:1px solid var(--b);border-radius:var(--r);padding:14px;margin-bottom:11px}
+.ct{font-size:.69rem;font-weight:600;color:var(--su);text-transform:uppercase;letter-spacing:.05em;margin-bottom:11px;padding-bottom:6px;border-bottom:1px solid var(--b)}
+.sts{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px;margin-bottom:11px}
+.sc{background:var(--sf);border:1px solid var(--b);border-radius:var(--r);padding:11px}
+.sl{font-size:.67rem;color:var(--su);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.sv{font-size:1.15rem;font-weight:600}
+.dt{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.dok{background:var(--ok)}.dof{background:var(--b)}
+.ir{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--b)}
+.ir:last-child{border:none}
+table{width:100%;border-collapse:collapse;font-size:.76rem}
+th{text-align:left;color:var(--su);font-weight:500;text-transform:uppercase;font-size:.66rem;padding:0 7px 5px 0;border-bottom:1px solid var(--b)}
+td{padding:5px 7px 5px 0;border-bottom:1px solid var(--b);color:var(--mu);word-break:break-all}
+td:first-child{color:var(--tx);font-family:monospace;font-size:.73rem}
+tr:last-child td{border:none}
+label.lbl{display:block;font-size:.77rem;font-weight:500;color:var(--mu);margin:10px 0 3px}
+small.fh{font-size:.68rem;color:var(--su);display:block;margin-top:2px}
+input,select{width:100%;padding:6px 8px;border:1px solid var(--b);border-radius:6px;background:var(--sf);color:var(--tx);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--al)}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tr{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--b)}
+.tr:last-child{border:none}
+.ti b{display:block;font-size:.82rem}.ti small{color:var(--mu);font-size:.71rem}
+.sw{position:relative;width:36px;height:20px;flex-shrink:0;display:inline-block}
+.sw input{opacity:0;width:0;height:0}
+.sl2{position:absolute;inset:0;background:var(--b);border-radius:10px;cursor:pointer}
+.sl2:before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .2s}
+.sw input:checked~.sl2{background:var(--ac);transition:background .2s}
+.sw input:checked~.sl2:before{transform:translateX(16px)}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:5px;border:1px solid var(--b);background:var(--sf);color:var(--tx);font-size:.78rem;font-weight:500;cursor:pointer;font:inherit}
+.btn:hover{border-color:var(--ac);color:var(--ac)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btp{background:var(--ac);color:#fff;border-color:var(--ac)}
+.btp:hover{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:7px;margin-bottom:14px}
+.mc{border:1px solid var(--b);border-radius:var(--r);padding:10px;cursor:pointer;background:var(--sf);text-align:left;width:100%}
+.mc:hover,.mc.on{border-color:var(--ac)}.mc.on{background:var(--al)}
+.mc input{display:none}.mc b{display:block;font-size:.78rem;font-weight:600;margin-bottom:2px}
+.mc .mp{font-size:.64rem;color:var(--mu);display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.nd{padding:1px 4px;border-radius:3px;background:var(--bg);border:1px solid var(--b);font-size:.6rem;white-space:nowrap}
+.ch{border:1px solid var(--b);border-radius:var(--r);overflow:hidden;margin-top:7px}
+.chh{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;cursor:pointer;background:var(--bg);font-size:.78rem;color:var(--mu);user-select:none}
+.chh svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .2s}
+.chh.op svg{transform:rotate(180deg)}
+.chb{display:none;padding:12px}.chb.op{display:block}
+.snl{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.sn{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;border:1px solid var(--b);border-radius:5px;background:var(--bg);cursor:pointer}
+.sn:hover{border-color:var(--ac)}.sn b{font-size:.78rem}.sn small{font-size:.68rem;color:var(--mu)}
+#ab{display:none;position:fixed;bottom:0;left:var(--sb);right:0;background:var(--sf);border-top:1px solid var(--b);padding:9px 24px;z-index:20;align-items:center;justify-content:space-between}
+#ab.on{display:flex}
+#toast{position:fixed;top:14px;right:14px;padding:8px 14px;border-radius:var(--r);font-size:.78rem;font-weight:500;z-index:100;display:none;max-width:260px;animation:fi .18s ease}
+.tok{background:var(--ob);color:var(--ok);border:1px solid var(--ok)}
+.ter{background:var(--eb);color:var(--er);border:1px solid var(--er)}
+@keyframes fi{from{opacity:0;transform:translateY(-5px)}to{opacity:1}}
+pre{font:0.73rem/1.5 monospace;background:var(--bg);border:1px solid var(--b);border-radius:5px;padding:10px;overflow-x:auto;color:var(--mu);white-space:pre-wrap;word-break:break-all}
+.pw{position:relative}.pw input{padding-right:28px}
+.pt{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--su);padding:1px;font-size:.8rem}
+.pb{height:4px;background:var(--b);border-radius:2px;overflow:hidden;margin-top:5px}
+.pbi{height:100%;border-radius:2px;transition:width .4s}
+.sp{display:inline-block;width:11px;height:11px;border:2px solid var(--b);border-top-color:var(--ac);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sd{font-size:.69rem;font-weight:600;color:var(--su);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px}
+.em{text-align:center;padding:18px;color:var(--su);font-size:.78rem}
+@media(max-width:640px){.sb{display:none}.tbr{display:flex}.pg{padding:11px}.r2{grid-template-columns:1fr}#ab{left:0}.mg{grid-template-columns:1fr 1fr}}
+[hidden]{display:none!important}
+#login-view{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login-card{width:min(100%,360px);background:var(--sf);border:1px solid var(--b);border-radius:12px;padding:28px}
+.login-card h1{font-size:1.4rem;letter-spacing:-.025em;margin:3px 0 20px}
+.login-card form{display:grid;gap:14px}
+.login-card label{display:grid;gap:5px;font-size:.82rem;font-weight:600}
+.login-card button{justify-content:center}
+#login-error{color:var(--er);font-size:.8rem;min-height:1.2em}
+</style></head><body>
+<div id="login-view">
+  <div class="login-card">
+    <p class="lbl">DSL-2750U</p>
+    <h1>Sign in to your router</h1>
+    <form id="login-form" action="/cgi-bin/login" method="post">
+      <label>Username<input name="username" value="admin" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn btp" type="submit">Sign In</button>
+      <p id="login-error" role="status"></p>
+    </form>
+  </div>
+</div>
+<div id="dashboard" hidden>
+<div id="toast"></div>
+<div id="ab">
+  <span style="font-size:.78rem;color:var(--mu)"><strong id="cc">0 changes</strong> pending</span>
+  <span style="display:flex;align-items:center;gap:6px">
+    <button class="btn" style="padding:4px 9px;font-size:.73rem" onclick="disc()">Discard</button>
+    <button class="btn btp" id="apb" style="padding:4px 9px;font-size:.73rem" onclick="applyConf()">Apply</button>
+  </span>
+</div>
+<div class="sh">
+<aside class="sb">
+  <div style="padding:14px 13px 9px;border-bottom:1px solid var(--b)"><b style="font-size:.87rem">DSL-2750U</b><small style="display:block;font-size:.69rem;color:var(--su);margin-top:1px">Linux 7.3.6 · <span id="um">—</span></small></div>
+  <nav style="padding:5px 0;flex:1" id="nv">
+    <div class="ni on" data-p="ov"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</div>
+    <div class="ni" data-p="wi"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9A16 16 0 0 1 22.58 9M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>Wireless</div>
+    <div class="ni" data-p="ln"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 12h.01M8 12h.01M16 12h.01"/></svg>LAN &amp; TV VLAN</div>
+    <div class="ni" data-p="vp"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>WireGuard</div>
+    <div class="ni" data-p="fw"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>Firmware</div>
+    <div class="ni" data-p="dg"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Diagnostics</div>
+  </nav>
+  <div style="padding:9px 13px;border-top:1px solid var(--b)">
+    <button class="btn" style="width:100%;justify-content:center;gap:5px" onclick="toggleTheme()"><span id="tic">☀</span><span id="tlb">Light mode</span></button>
+    <button class="btn" style="width:100%;justify-content:center;margin-top:6px" onclick="signOut()">Sign Out</button>
+  </div>
+</aside>
+<main class="mn">
+  <div class="tbr">
+    <b style="font-size:.84rem">DSL-2750U</b>
+    <span style="display:flex;align-items:center;gap:6px">
+      <select id="mnv" onchange="go(this.value)" style="font-size:.73rem;padding:3px 6px;width:auto">
+        <option value="ov">Overview</option><option value="wi">Wireless</option><option value="ln">LAN &amp; TV VLAN</option><option value="vp">WireGuard</option><option value="fw">Firmware</option><option value="dg">Diagnostics</option>
+      </select>
+      <button class="btn" style="padding:3px 7px" onclick="toggleTheme()" aria-label="Toggle theme">🌓</button>
+      <button class="btn" style="padding:3px 7px" onclick="signOut()">Sign Out</button>
+    </span>
+  </div>
+
+  <!-- Overview -->
+  <section class="pg on" id="pov">
+    <h2>Overview</h2><p class="d">Traffic counters refresh every 3 seconds</p>
+    <div class="sts">
+      <div class="sc"><div class="sl">Uptime</div><div class="sv" id="sup">—</div></div>
+      <div class="sc"><div class="sl">Available RAM</div><div class="sv" id="smv">—</div>
+        <div style="display:flex;justify-content:space-between;font-size:.67rem;color:var(--mu);margin-top:4px"><span id="smu"></span><span id="smt"></span></div>
+        <div class="pb"><div class="pbi" id="smb"></div></div></div>
+      <div class="sc"><div class="sl">Mode</div><div class="sv" style="font-size:.84rem" id="smd">—</div></div>
+      <div class="sc"><div class="sl">WireGuard</div><div class="sv" style="font-size:.84rem" id="swg">—</div></div>
+    </div>
+    <div class="cd"><div class="ct">Interfaces</div><div id="ifl"><div class="em">Loading…</div></div></div>
+    <div class="cd">
+      <div class="ct">Live Throughput</div>
+      <div style="overflow-x:auto">
+        <table><thead><tr><th>Interface</th><th>RX rate</th><th>TX rate</th><th>RX total</th><th>TX total</th></tr></thead>
+          <tbody id="traffic-rows"><tr><td colspan="5">Waiting for traffic counters…</td></tr></tbody>
+        </table>
+      </div>
+      <p id="traffic-status" class="fh" role="status" hidden>Traffic counters unavailable.</p>
+    </div>
+    <div class="cd">
+      <div class="ct">DHCP Leases <span id="lc" style="display:inline-block;padding:1px 5px;border-radius:3px;font-size:.66rem;font-weight:600;background:var(--al);color:var(--ac);margin-left:3px">0</span></div>
+      <table><thead><tr><th>MAC</th><th>IP</th><th>Hostname</th><th>Expires</th></tr></thead><tbody id="ltb"><tr><td colspan="4"><div class="em">Loading…</div></td></tr></tbody></table>
+    </div>
+    <div style="text-align:right;margin-top:-4px"><button class="btn" style="font-size:.72rem;padding:4px 9px" id="rfb" onclick="loadSt()">↻ Refresh</button></div>
+  </section>
+
+  <!-- Wireless -->
+  <section class="pg" id="pwi">
+    <h2>Wireless &amp; Modes</h2><p class="d">Select radio mode and configure credentials</p>
+    <div class="cd"><div class="ct">Operating Mode</div>
+      <div class="mg">
+        <label class="mc on"><input type="radio" name="MODE" value="uplink5g_ap2g" checked><b>5G Uplink + 2.4G AP</b><div class="mp"><span class="nd">Internet</span>→<span class="nd">AC600</span>→<span class="nd">2.4G AP</span></div></label>
+        <label class="mc"><input type="radio" name="MODE" value="dual_ap"><b>Dual-band AP</b><div class="mp"><span class="nd">WAN</span>→<span class="nd">5G</span>+<span class="nd">2.4G</span></div></label>
+        <label class="mc"><input type="radio" name="MODE" value="ap5g_only"><b>5G AP only</b><div class="mp"><span class="nd">WAN</span>→<span class="nd">AC600 5G</span></div></label>
+        <label class="mc"><input type="radio" name="MODE" value="ap2g_only"><b>2.4G AP only</b><div class="mp"><span class="nd">WAN</span>→<span class="nd">2.4G AP</span></div></label>
+        <label class="mc"><input type="radio" name="MODE" value="uplink2g_ap5g"><b>2.4G Uplink + 5G AP</b><div class="mp"><span class="nd">Internet</span>→<span class="nd">2.4G</span>→<span class="nd">5G AP</span></div></label>
+      </div>
+    </div>
+    <div class="cd" id="upc">
+      <div class="ct">Incoming Wi-Fi (Uplink)</div>
+      <div class="r2">
+        <div><label class="lbl">Network SSID</label><input id="UPLINK_SSID" name="UPLINK_SSID" placeholder="Select from scan or type…"></div>
+        <div><label class="lbl">Password (PSK)</label><div class="pw"><input type="password" id="UPLINK_PSK" name="UPLINK_PSK" maxlength="64" autocomplete="new-password" placeholder="Keep saved key"><button class="pt" onclick="tpw('UPLINK_PSK',this)">👁</button></div><label class="fh"><input type="checkbox" id="clear-UPLINK_PSK"> Clear saved key</label></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:9px">
+        <button class="btn" style="font-size:.73rem;padding:4px 10px" id="scb" onclick="doScan()">📡 Scan Nearby Networks</button>
+        <span id="scs" style="font-size:.73rem;color:var(--mu)"></span>
+      </div>
+      <div id="scr" class="snl" style="display:none"></div>
+    </div>
+    <div class="cd">
+      <div class="ct">Outgoing AP Credentials</div>
+      <div class="r2">
+        <div><label class="lbl">AP SSID (shared)</label><input id="AP_SSID" name="AP_SSID" value="DSL2750U-2G"></div>
+        <div><label class="lbl">AP Password (shared)</label><div class="pw"><input type="password" id="AP_PSK" name="AP_PSK" maxlength="64" autocomplete="new-password" placeholder="Keep saved key"><button class="pt" onclick="tpw('AP_PSK',this)">👁</button></div></div>
+      </div>
+      <div class="ch">
+        <div class="chh" onclick="tcol(this)">Per-band overrides <small style="margin-left:5px;color:var(--su)">blank = use shared</small><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <div class="chb">
+          <div id="a2w">
+            <div class="sd" style="margin-top:0">2.4 GHz</div>
+            <div class="r2">
+              <div><label class="lbl">SSID override</label><input id="AP2G_SSID" name="AP2G_SSID" placeholder="same as shared"></div>
+              <div><label class="lbl">Password override</label><div class="pw"><input type="password" id="AP2G_PSK" name="AP2G_PSK" maxlength="64" autocomplete="new-password" placeholder="same as shared"><button class="pt" onclick="tpw('AP2G_PSK',this)">👁</button></div><label class="fh"><input type="checkbox" id="clear-AP2G_PSK"> Clear saved key</label></div>
+            </div>
+            <div style="max-width:160px"><label class="lbl">Channel</label><input type="number" id="AP2G_CHAN" name="AP2G_CHAN" value="6" min="1" max="14"></div>
+          </div>
+          <div id="a5w">
+            <div class="sd">5 GHz</div>
+            <div class="r2">
+              <div><label class="lbl">SSID override</label><input id="AP5G_SSID" name="AP5G_SSID" placeholder="same as shared"></div>
+              <div><label class="lbl">Password override</label><div class="pw"><input type="password" id="AP5G_PSK" name="AP5G_PSK" maxlength="64" autocomplete="new-password" placeholder="same as shared"><button class="pt" onclick="tpw('AP5G_PSK',this)">👁</button></div><label class="fh"><input type="checkbox" id="clear-AP5G_PSK"> Clear saved key</label></div>
+            </div>
+            <div style="max-width:160px"><label class="lbl">Channel</label><input type="number" id="AP5G_CHAN" name="AP5G_CHAN" value="36" min="36" max="165"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAN -->
+  <section class="pg" id="pln">
+    <h2>LAN &amp; TV VLAN</h2><p class="d">Wired LAN bridge and optional 802.1Q tagged TV/IoT VLAN</p>
+    <div class="cd"><div class="ct">LAN Bridge (br0)</div>
+      <label class="lbl">LAN IP address</label><input id="LAN_IP" name="LAN_IP" value="192.168.1.1"><small class="fh">Router's address on the wired LAN / default gateway</small>
+    </div>
+    <div class="cd"><div class="ct">TV / IoT VLAN (eth0.20)</div>
+      <div class="tr"><div class="ti"><b>Enable TV/IoT VLAN</b><small>Tagged 802.1Q VLAN on the LAN uplink port</small></div><label class="sw"><input type="checkbox" id="VLAN_TV_ENABLE" name="VLAN_TV_ENABLE" value="1" checked onchange="dirty()"><span class="sl2"></span></label></div>
+      <div class="tr"><div class="ti"><b>Isolate from LAN</b><small>Prevents TV/IoT devices reaching main LAN</small></div><label class="sw"><input type="checkbox" id="VLAN_TV_ISOLATE" name="VLAN_TV_ISOLATE" value="1" checked onchange="dirty()"><span class="sl2"></span></label></div>
+      <div class="r2" style="margin-top:11px">
+        <div><label class="lbl">VLAN ID (802.1Q tag)</label><input type="number" id="VLAN_TV_ID" name="VLAN_TV_ID" value="20" min="2" max="4094"><small class="fh">Set matching tag on managed switch ports</small></div>
+        <div><label class="lbl">TV VLAN gateway IP</label><input id="VLAN_TV_IP" name="VLAN_TV_IP" value="192.168.20.1"></div>
+      </div>
+      <div style="margin-top:11px">
+        <label class="lbl">Assign Wi-Fi band to TV / IoT VLAN</label>
+        <select id="VLAN_TV_WIFI" name="VLAN_TV_WIFI" onchange="dirty()">
+          <option value="none">None (tagged Ethernet only)</option>
+          <option value="2g">2.4 GHz AP (DSL2750U-2G — best for TVs &amp; IoT)</option>
+          <option value="5g">5 GHz AP (DSL2750U-5G)</option>
+          <option value="both">Both 2.4 GHz &amp; 5 GHz APs</option>
+        </select>
+        <small class="fh">Devices joining the selected Wi-Fi band land directly on this isolated VLAN (192.168.20.x)</small>
+      </div>
+    </div>
+    <div class="cd">
+      <div class="ct">DNS Filtering</div>
+      <div class="tr"><div class="ti"><b>Block ads and telemetry</b><small>Apply the DNS blocklist to clients using this router for DNS</small></div><label class="sw"><input type="checkbox" id="ADBLOCK_ENABLE" name="ADBLOCK_ENABLE" value="1" checked aria-label="Block ads and telemetry"><span class="sl2"></span></label></div>
+      <div class="tr"><div class="ti"><b>Require router DNS on TV VLAN</b><small>Block forwarded DNS traffic on ports 53 and 853</small></div><label class="sw"><input type="checkbox" id="DNS_FORCE" name="DNS_FORCE" value="1" checked aria-label="Require router DNS on TV VLAN"><span class="sl2"></span></label></div>
+      <form id="adblock-form">
+        <label class="lbl" for="adblock-url">Custom blocklist URL</label>
+        <input id="adblock-url" type="url" placeholder="http://lists.example.com/hosts.txt" maxlength="1024" required>
+        <small class="fh">Replaces the current list until reboot. Accepts up to 5,000 domains and downloads up to 512 KiB.</small>
+        <button class="btn" type="submit" style="margin-top:8px">Update blocklist</button>
+        <p id="adblock-result" class="fh" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- VPN -->
+  <section class="pg" id="pvp">
+    <h2>WireGuard VPN</h2><p class="d">IPv4 WireGuard tunnel for forwarded client traffic</p>
+    <div class="cd"><div class="ct">Tunnel</div>
+      <div class="tr"><div class="ti"><b>Enable WireGuard</b><small>Start wg0 on boot</small></div><label class="sw"><input type="checkbox" id="WG_ENABLE" name="WG_ENABLE" value="1" onchange="dirty()"><span class="sl2"></span></label></div>
+      <div class="tr"><div class="ti"><b>TV/IoT VLAN only</b><small>Tunnel only TV/IoT traffic</small></div><label class="sw"><input type="checkbox" id="WG_VLAN_ONLY" name="WG_VLAN_ONLY" value="1" checked onchange="dirty()"><span class="sl2"></span></label></div>
+    </div>
+    <div class="cd"><div class="ct">This Device</div>
+      <div class="r2">
+        <div><label class="lbl">Private Key</label><div class="pw"><input type="password" id="WG_PRIVKEY" name="WG_PRIVKEY" maxlength="44" autocomplete="off" placeholder="base64 private key"><button class="pt" onclick="tpw('WG_PRIVKEY',this)">👁</button></div><small class="fh">Never shown in status output</small></div>
+        <div><label class="lbl">Tunnel Address (CIDR)</label><input id="WG_ADDR" name="WG_ADDR" value="172.16.0.2/32"></div>
+      </div>
+    </div>
+    <div class="cd"><div class="ct">Peer</div>
+      <div class="r2">
+        <div><label class="lbl">Peer Public Key</label><input id="WG_PEER_PUBKEY" name="WG_PEER_PUBKEY" maxlength="44" placeholder="base64 public key"></div>
+        <div><label class="lbl">Endpoint (host:port)</label><input id="WG_PEER_ENDPOINT" name="WG_PEER_ENDPOINT" placeholder="vpn.example.com:51820"><small class="fh">IPv6: [address]:port</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pg" id="pfw">
+    <h2>Firmware</h2>
+    <p class="d">Check a firmware image and its SHA-256 checksum. Flashing is disabled in this build.</p>
+    <form class="cd" id="firmware-form">
+      <p><label for="firmware-image">Firmware image</label>
+      <input type="file" id="firmware-image" accept=".img" required></p>
+      <p><label for="firmware-sha">SHA-256 checksum</label>
+      <input type="text" id="firmware-sha" pattern="[0-9a-fA-F]{64}" maxlength="64" autocomplete="off" spellcheck="false" required></p>
+      <button class="btn btp" type="submit">Verify Image</button>
+      <p id="firmware-result" role="status"></p>
+    </form>
+  </section>
+
+  <!-- Diagnostics -->
+  <section class="pg" id="pdg">
+    <h2>Diagnostics</h2><p class="d">Raw system status from <code>/cgi-bin/status</code></p>
+    <div class="cd">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+        <span class="ct" style="margin:0;border:none;padding:0">System Status</span>
+        <span style="display:flex;gap:5px"><button class="btn" style="font-size:.72rem;padding:4px 9px" onclick="loadSt()">↻ Refresh</button><button class="btn" style="font-size:.72rem;padding:4px 9px" onclick="cpSt()">⧉ Copy</button></span>
+      </div>
+      <pre id="dgp">Loading…</pre>
+    </div>
+  </section>
+</main></div></div>
+<script>
+(function(){var t=localStorage.getItem('th')||'light';document.documentElement.setAttribute('data-theme',t);uTB(t);})();
+function uTB(t){var l=document.getElementById('tlb'),i=document.getElementById('tic');if(l)l.textContent=t==='dark'?'Dark mode':'Light mode';if(i)i.textContent=t==='dark'?'🌙':'☀';}
+function toggleTheme(){var t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);localStorage.setItem('th',t);uTB(t);}
+var cur='ov';
+document.getElementById('nv').addEventListener('click',function(e){var n=e.target.closest('.ni');if(n)go(n.dataset.p);});
+function go(id){if(!id)return;document.querySelectorAll('.ni').forEach(function(n){n.classList.toggle('on',n.dataset.p===id);});document.querySelectorAll('.pg').forEach(function(p){p.classList.toggle('on',p.id==='p'+id);});var m=document.getElementById('mnv');if(m)m.value=id;if(cur!==id) trafficSample=null;cur=id;if(id==='ov'||id==='dg')loadSt();if(id==='ov')loadTraffic();}
+function tpw(id,b){var e=document.getElementById(id);if(!e)return;e.type=e.type==='password'?'text':'password';b.textContent=e.type==='text'?'🙈':'👁';}
+function tcol(h){h.classList.toggle('op');h.nextElementSibling.classList.toggle('op');}
+document.querySelectorAll('.mc input[type=radio]').forEach(function(r){r.addEventListener('change',function(){document.querySelectorAll('.mc').forEach(function(c){c.classList.remove('on');});r.closest('.mc').classList.add('on');updM();dirty();});});
+function gM(){var r=document.querySelector('.mc input[type=radio]:checked');return r?r.value:'uplink5g_ap2g';}
+function updM(){var m=gM(),hu=m==='uplink5g_ap2g'||m==='uplink2g_ap5g',h2=m!=='ap5g_only'&&m!=='uplink2g_ap5g',h5=m==='dual_ap'||m==='ap5g_only'||m==='uplink2g_ap5g';$('upc').style.display=hu?'':'none';$('a2w').style.display=h2?'':'none';$('a5w').style.display=h5?'':'none';}
+function $(i){return document.getElementById(i);}
+updM();
+var fields = [...document.querySelectorAll('#dashboard input[name]:not([type=radio]), #dashboard select[name]')];
+var clearKeys = [...document.querySelectorAll('#dashboard input[id^="clear-"]')];
+var secret = e => e.name.endsWith('_PSK') || e.name === 'WG_PRIVKEY';
+var valueOf = e => e.type === 'checkbox' ? (e.checked ? '1' : '0') : e.value;
+var saved = {}, hydrated = false, lst = '';
+var trafficSample = null, trafficLoading = false;
+function snapshot(){
+  saved = Object.fromEntries(fields.map(e => [e.name, valueOf(e)]));
+  saved.MODE = gM();
+}
+function changes(){
+  var params = new URLSearchParams();
+  if(gM() !== saved.MODE) params.set('MODE', gM());
+  fields.forEach(e => {
+    var value = valueOf(e), clear = $('clear-' + e.name);
+    if(clear && clear.checked) params.set(e.name, '');
+    else if(secret(e) ? value !== '' : value !== saved[e.name]) params.set(e.name, value);
+  });
+  return params;
+}
+function dirty(){
+  if(!hydrated) return;
+  var count = [...changes()].length;
+  $('ab').classList.toggle('on', count > 0);
+  $('cc').textContent = count + ' change' + (count === 1 ? '' : 's');
+}
+function setMode(mode){
+  document.querySelectorAll('.mc input').forEach(e => {
+    e.checked = e.value === mode;
+    e.closest('.mc').classList.toggle('on', e.checked);
+  });
+  updM();
+}
+function disc(){
+  fields.forEach(e => {
+    if(e.type === 'checkbox') e.checked = saved[e.name] === '1';
+    else e.value = saved[e.name];
+  });
+  clearKeys.forEach(e => e.checked = false);
+  setMode(saved.MODE);
+  dirty();
+  toast('Changes discarded','ok');
+}
+fields.forEach(e => e.addEventListener('input', () => {
+  var clear = $('clear-' + e.name);
+  if(clear && e.value) clear.checked = false;
+  dirty();
+}));
+clearKeys.forEach(e => e.addEventListener('change', () => {
+  if(e.checked) $(e.id.slice(6)).value = '';
+  dirty();
+}));
+function showLogin(){
+  hydrated = false;
+  trafficSample = null;
+  $('dashboard').hidden = true;
+  $('login-view').hidden = false;
+  $('ab').classList.remove('on');
+  fields.filter(secret).forEach(e => e.value = '');
+  clearKeys.forEach(e => e.checked = false);
+}
+async function routerFetch(path, options){
+  var response = await fetch('/cgi-bin/' + path, options);
+  if(response.status === 401) showLogin();
+  return response;
+}
+$('adblock-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  var button = event.currentTarget.querySelector('button');
+  var result = $('adblock-result');
+  button.disabled = true;
+  result.textContent = 'Downloading blocklist…';
+  try{
+    var response = await routerFetch('adblock-update', {
+      method:'POST', headers:{'X-Router-Request':'adblock-update'},
+      body:new URLSearchParams({url:$('adblock-url').value})
+    });
+    result.textContent = (await response.text()).trim();
+  }catch(error){ result.textContent = 'Could not connect to the router.'; }
+  finally{ button.disabled = false; }
+});
+$('firmware-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  var button = event.currentTarget.querySelector('button');
+  var file = $('firmware-image').files[0];
+  var sha256 = $('firmware-sha').value;
+  var result = $('firmware-result');
+  if(!file || !/\.img$/i.test(file.name)){
+    result.textContent = 'Select a .img firmware file.';
+    return;
+  }
+  if(file.size <= 160 || file.size > 0x670000 + 160){
+    result.textContent = 'The file size is outside the firmware limits.';
+    return;
+  }
+  button.disabled = true;
+  result.textContent = 'Uploading and verifying the image…';
+  try{
+    var response = await routerFetch('upgrade?sha256=' + sha256, {
+      method:'POST', headers:{'Content-Type':'application/octet-stream', 'X-Router-Request':'upgrade'}, body:file
+    });
+    result.textContent = (await response.text()).trim();
+  }catch(error){ result.textContent = 'Could not connect to the router.'; }
+  finally{ button.disabled = false; }
+});
+$('login-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  var form = event.currentTarget, button = form.querySelector('button');
+  $('login-error').textContent = '';
+  button.disabled = true;
+  try{
+    var response = await fetch(form.action, {method:'POST', body:new URLSearchParams(new FormData(form))});
+    if(response.ok) await loadSt();
+    else $('login-error').textContent = response.status === 401 ? 'Invalid username or password.' : 'Sign-in failed. Try again.';
+  }catch(error){ $('login-error').textContent = 'Could not connect to the router.'; }
+  finally{ form.elements.password.value = ''; button.disabled = false; }
+});
+async function signOut(){
+  try{
+    var response = await fetch('/cgi-bin/logout', {method:'POST'});
+    if(!response.ok) throw new Error('Sign-out failed');
+    $('login-error').textContent = '';
+    showLogin();
+  }catch(error){ toast('Could not sign out. Try again.', 'er'); }
+}
+async function loadSt(){
+  var button = $('rfb');
+  button.disabled = true;
+  try{
+    var response = await routerFetch('status', {cache:'no-store'});
+    if(!response.ok) return;
+    var report = await response.text();
+    var sections = report.split('--- SETTINGS ---\n');
+    lst = sections[0];
+    if(!hydrated){
+      var config = Object.fromEntries((sections[1] || '').split('\n').filter(line => line.includes('='))
+        .map(line => [line.slice(0,line.indexOf('=')), line.slice(line.indexOf('=')+1)]));
+      fields.forEach(e => {
+        if(secret(e) || !(e.name in config)) return;
+        if(e.type === 'checkbox') e.checked = config[e.name] === '1';
+        else e.value = config[e.name];
+      });
+      setMode(config.MODE || 'uplink5g_ap2g');
+      snapshot();
+      hydrated = true;
+      $('login-view').hidden = true;
+      $('dashboard').hidden = false;
+      loadTraffic();
+    }
+    pSt(lst);
+    $('dgp').textContent = lst;
+  }catch(error){
+    $('dgp').textContent = 'Status unavailable.';
+    if(!hydrated) $('login-error').textContent = 'Could not load router status.';
+  }finally{ button.disabled = false; }
+}
+function trafficRate(current, previous, elapsed){
+  if(elapsed <= 0 || previous == null || current < previous) return '—';
+  var kbps = (current - previous) * 8 / elapsed / 1000;
+  return kbps >= 1000 ? (kbps / 1000).toFixed(2) + ' Mbps' : kbps.toFixed(1) + ' kbps';
+}
+function trafficTotal(bytes){
+  var units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+  var unit = 0;
+  while(bytes >= 1024 && unit < units.length - 1){
+    bytes /= 1024;
+    unit++;
+  }
+  return bytes.toFixed(unit ? 1 : 0) + ' ' + units[unit];
+}
+async function loadTraffic(){
+  if(!hydrated || cur !== 'ov' || trafficLoading) return;
+  trafficLoading = true;
+  try{
+    var response = await routerFetch('stats', {cache:'no-store'});
+    if(!response.ok) throw new Error('Stats unavailable');
+    var data = await response.json();
+    if(!hydrated || cur !== 'ov') return;
+    var previous = trafficSample;
+    var elapsed = previous ? data.uptime_seconds - previous.uptime_seconds : 0;
+    var rows = ['br0', 'eth0.20', 'wlan0', 'wlan1', 'wg0'].map(name => {
+      var row = document.createElement('tr');
+      var counters = data.interfaces[name];
+      var old = previous && previous.interfaces[name];
+      var cells = counters ? [
+        trafficRate(counters.rx_bytes, old && old.rx_bytes, elapsed),
+        trafficRate(counters.tx_bytes, old && old.tx_bytes, elapsed),
+        trafficTotal(counters.rx_bytes), trafficTotal(counters.tx_bytes)
+      ] : ['—', '—', '—', '—'];
+      [name, ...cells].forEach((value, index) => {
+        var cell = document.createElement(index ? 'td' : 'th');
+        if(!index) cell.scope = 'row';
+        cell.textContent = value;
+        row.append(cell);
+      });
+      return row;
+    });
+    $('traffic-rows').replaceChildren(...rows);
+    $('traffic-status').hidden = true;
+    trafficSample = data;
+
+    var seconds = Math.floor(data.uptime_seconds);
+    var days = Math.floor(seconds / 86400);
+    var hours = Math.floor(seconds % 86400 / 3600);
+    var minutes = Math.floor(seconds % 3600 / 60);
+    $('sup').textContent = (days ? days + 'd ' : '') + hours + 'h ' + minutes + 'm';
+    var used = data.mem_total_kib - data.mem_available_kib;
+    var percent = data.mem_total_kib ? Math.round(used / data.mem_total_kib * 100) : 0;
+    $('smv').textContent = Math.round(data.mem_available_kib / 1024) + ' MiB';
+    $('smu').textContent = 'Used ' + Math.round(used / 1024) + ' MiB';
+    $('smt').textContent = Math.round(data.mem_total_kib / 1024) + ' MiB';
+    $('smb').style.width = percent + '%';
+    $('smb').style.background = percent > 80 ? 'var(--er)' : percent > 60 ? 'var(--wn)' : 'var(--ac)';
+  }catch(error){
+    if(hydrated && cur === 'ov') $('traffic-status').hidden = false;
+    trafficSample = null;
+  }finally{ trafficLoading = false; }
+}
+function pSt(tx){
+  var uptime=tx.match(/up\s+([\d]+\s+\w+(?:,\s*[\d:]+)?)/i);
+  $('um').textContent=uptime ? uptime[1].trim() : '—';
+  var ifl=$('ifl');
+  if(ifl){var ls=tx.split('\n'),ifs=[],ini=false;
+    for(var i=0;i<ls.length;i++){if(ls[i].includes('--- INTERFACES ---')){ini=true;continue;}if(ls[i].startsWith('---')&&ini){ini=false;break;}if(ini&&ls[i].trim()){var m=ls[i].match(/^(\S+)\s+\S+\s+(\S+)/);if(m)ifs.push({n:m[1],ip:m[2]});}}
+    ifl.innerHTML=ifs.length?ifs.map(function(f){var up=f.ip!=='N/A'&&f.ip!=='<none>';return '<div class="ir"><b style="font-size:.82rem;display:flex;align-items:center"><span class="dt '+(up?'dok':'dof')+'"></span>'+esc(f.n)+'</b><span style="font-size:.73rem;color:var(--mu)">'+esc(f.ip)+'</span></div>';}).join(''):'<div class="em">No interface data</div>';}
+  var wg=$('swg');
+  if(wg){var wa=tx.includes('wg0')&&!tx.includes('(inactive)');wg.innerHTML='<span class="dt '+(wa?'dok':'dof')+'"></span>'+(wa?'Active':'Inactive');}
+  var sm=$('smd');
+  if(sm){var mm={'uplink5g_ap2g':'5G↑+2.4G AP','dual_ap':'Dual-band AP','ap5g_only':'5G AP','ap2g_only':'2.4G AP','uplink2g_ap5g':'2.4G↑+5G AP'};sm.textContent=mm[gM()]||gM();}
+  var tb=$('ltb'),lc=$('lc');
+  if(tb){var ll=[],inl=false,ls2=tx.split('\n');
+    for(var j=0;j<ls2.length;j++){if(ls2[j].includes('--- DHCP LEASES ---')){inl=true;continue;}if(ls2[j].startsWith('---')&&inl){inl=false;break;}if(inl&&ls2[j].trim()&&ls2[j]!=='(none)')ll.push(ls2[j]);}
+    if(lc)lc.textContent=ll.length;
+    tb.innerHTML=ll.length?ll.map(function(l){var p=l.trim().split(/\s+/),ex=p[0]?new Date(+p[0]*1000).toLocaleTimeString():'—';return '<tr><td>'+esc(p[1]||'—')+'</td><td>'+esc(p[2]||'—')+'</td><td>'+esc(p[3]||'—')+'</td><td>'+ex+'</td></tr>';}).join(''):'<tr><td colspan="4"><div class="em">No active leases</div></td></tr>';}
+}
+async function doScan(){
+  var button = $('scb'), status = $('scs'), results = $('scr');
+  button.disabled = true;
+  status.textContent = 'Scanning…';
+  results.replaceChildren();
+  results.style.display = 'none';
+  var band = gM() === 'uplink2g_ap5g' ? '2g' : '5g';
+  try{
+    var response = await routerFetch('scan?band=' + band, {method:'POST', headers:{'X-Router-Request':'scan'}});
+    var text = await response.text();
+    if(!response.ok){ status.textContent = text || 'Scan failed'; return; }
+    var networks = text.split('\n').map(line => line.match(/^BSS (\S+)\s+(\d+) MHz\s+(-?[\d.]+) dBm\s+SSID=(.+)$/))
+      .filter(Boolean).sort((a,b) => Number(b[3]) - Number(a[3]));
+    status.textContent = networks.length + ' network' + (networks.length === 1 ? '' : 's') + ' found';
+    if(networks.length) results.style.display = 'flex';
+    networks.forEach(([, mac, frequency, signal, ssid]) => {
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'sn';
+      item.textContent = ssid + ' · ' + mac + ' · ' + frequency + ' MHz · ' + sB(Number(signal)) + ' ' + signal + ' dBm';
+      item.addEventListener('click', () => selN(ssid));
+      results.append(item);
+    });
+  }catch(error){ status.textContent = 'Could not reach scan endpoint'; }
+  finally{ button.disabled = false; }
+}
+function sB(d){var p=Math.max(0,Math.min(100,2*(d+100)));return p>75?'▂▄▆█':p>50?'▂▄▆_':p>25?'▂▄__':'▂___';}
+function selN(s){var e=$('UPLINK_SSID');if(e){e.value=s;dirty();}var p=$('UPLINK_PSK');if(p)p.focus();toast('Selected: '+s,'ok');}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function cpSt(){if(navigator.clipboard&&lst)navigator.clipboard.writeText(lst).then(function(){toast('Copied','ok');});else toast('Nothing to copy','er');}
+async function applyConf(){
+  var button = $('apb'), params = changes();
+  button.disabled = true;
+  button.textContent = 'Applying…';
+  try{
+    var response = await routerFetch('apply', {
+      method:'POST', headers:{'X-Router-Request':'apply'}, body:params
+    });
+    var text = await response.text();
+    if(response.ok){
+      for(var [key, value] of params){
+        if(key === 'MODE'){ saved.MODE = value; continue; }
+        var input = $(key), clear = $('clear-' + key);
+        if(secret(input)){
+          if(input.value === value) input.value = '';
+          if(clear && value === '') clear.checked = false;
+        }else saved[key] = value;
+      }
+      dirty();
+      toast('Configuration applied','ok');
+      await loadSt();
+    }else if(response.status !== 401){
+      var lines = text.trim().split('\n');
+      toast(lines.find(line => line.includes('FAILED:')) || lines.at(-1) || 'Apply failed.', 'er');
+    }
+  }catch(error){ toast('Connection error. Reconnect and check router status.', 'er'); }
+  finally{ button.disabled = false; button.textContent = 'Apply'; }
+}
+var tt;function toast(m,t){var el=$('toast');el.textContent=m;el.className=t==='ok'?'tok':'ter';el.style.display='block';clearTimeout(tt);tt=setTimeout(function(){el.style.display='none';},4000);}
+loadSt();setInterval(loadTraffic,3000);setInterval(function(){if(hydrated && cur==='ov')loadSt();},30000);
+</script>
+</body></html>

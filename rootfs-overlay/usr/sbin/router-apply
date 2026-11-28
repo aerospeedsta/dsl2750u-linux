@@ -1,0 +1,561 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export LC_ALL=C
+umask 077
+
+load_config() {
+    parsed=$(awk -f /usr/lib/router-url.awk -f /usr/lib/router-config.awk "$1") || return 1
+    while IFS= read -r setting; do
+        value=${setting#*=}
+        case "${setting%%=*}" in
+            MODE) MODE=$value ;;
+            UPLINK_SSID) UPLINK_SSID=$value ;;
+            UPLINK_PSK) UPLINK_PSK=$value ;;
+            AP_SSID) AP_SSID=$value ;;
+            AP_PSK) AP_PSK=$value ;;
+            AP2G_SSID) AP2G_SSID=$value ;;
+            AP2G_PSK) AP2G_PSK=$value ;;
+            AP2G_CHAN) AP2G_CHAN=$value ;;
+            AP5G_SSID) AP5G_SSID=$value ;;
+            AP5G_PSK) AP5G_PSK=$value ;;
+            AP5G_CHAN) AP5G_CHAN=$value ;;
+            LAN_IP) LAN_IP=$value ;;
+            VLAN_TV_ENABLE) VLAN_TV_ENABLE=$value ;;
+            VLAN_TV_ID) VLAN_TV_ID=$value ;;
+            VLAN_TV_IP) VLAN_TV_IP=$value ;;
+            VLAN_TV_ISOLATE) VLAN_TV_ISOLATE=$value ;;
+            VLAN_TV_WIFI) VLAN_TV_WIFI=$value ;;
+            ADBLOCK_ENABLE) ADBLOCK_ENABLE=$value ;;
+            DNS_FORCE) DNS_FORCE=$value ;;
+            WG_ENABLE) WG_ENABLE=$value ;;
+            WG_PRIVKEY) WG_PRIVKEY=$value ;;
+            WG_ADDR) WG_ADDR=$value ;;
+            WG_PEER_PUBKEY) WG_PEER_PUBKEY=$value ;;
+            WG_PEER_ENDPOINT) WG_PEER_ENDPOINT=$value ;;
+            WG_VLAN_ONLY) WG_VLAN_ONLY=$value ;;
+        esac
+    done <<CONFIG
+$parsed
+CONFIG
+    # Empty per-band settings inherit the shared AP settings.
+    AP2G_SSID=${AP2G_SSID:-$AP_SSID}
+    AP5G_SSID=${AP5G_SSID:-$AP_SSID}
+    AP2G_PSK=${AP2G_PSK:-$AP_PSK}
+    AP5G_PSK=${AP5G_PSK:-$AP_PSK}
+    VLAN_TV_WIFI=${VLAN_TV_WIFI:-none}
+}
+valid_psk() {
+    case "${#1}" in
+        0) return 0 ;;
+        64) case "$1" in *[!0-9a-fA-F]*) return 1 ;; esac ;;
+        *) [ "${#1}" -ge 8 ] && [ "${#1}" -le 63 ] || return 1 ;;
+    esac
+}
+valid_ip() {
+    printf '%s\n' "$1" | awk -F. 'NF != 4 {exit 1}
+        {for (i=1; i<=4; i++) if ($i !~ /^(0|[1-9][0-9]*)$/ || $i > 255) exit 1}'
+}
+valid_ap() {
+    [ "${#1}" -le 32 ] && valid_psk "$2" &&
+        { [ -z "$1" ] || [ -n "$2" ]; }
+}
+valid_key() {
+    printf '%s\n' "$1" | grep -Eq '^[A-Za-z0-9+/]{43}=$'
+}
+validate() {
+    case "$MODE" in
+        uplink5g_ap2g) AP_2G=1; AP_5G=0; UPLINK_BAND=5g ;;
+        dual_ap)       AP_2G=1; AP_5G=1; UPLINK_BAND= ;;
+        ap5g_only)     AP_2G=0; AP_5G=1; UPLINK_BAND= ;;
+        ap2g_only)     AP_2G=1; AP_5G=0; UPLINK_BAND= ;;
+        uplink2g_ap5g) AP_2G=0; AP_5G=1; UPLINK_BAND=2g ;;
+        *) return 1 ;;
+    esac
+    case "$VLAN_TV_ENABLE:$VLAN_TV_ISOLATE:$WG_ENABLE:$WG_VLAN_ONLY" in
+        [01]:[01]:[01]:[01]) ;; *) return 1 ;; esac
+    case "$VLAN_TV_WIFI" in
+        none|2g|5g|both) ;; *) return 1 ;; esac
+    case "$ADBLOCK_ENABLE:$DNS_FORCE" in
+        [01]:[01]) ;; *) return 1 ;; esac
+    case "$AP2G_CHAN" in [1-9]|1[0-3]) ;; *) return 1 ;; esac
+    case "$AP5G_CHAN" in 36|40|44|48|149|153|157|161|165) ;; *) return 1 ;; esac
+    valid_ip "$LAN_IP" && valid_ip "$VLAN_TV_IP" || return 1
+    case "${LAN_IP##*.}:${VLAN_TV_IP##*.}" in
+        0:*|255:*|*:0|*:255) return 1 ;; esac
+    case "$VLAN_TV_ID" in ''|0*|*[!0-9]*|?????*) return 1 ;; esac
+    [ "$VLAN_TV_ID" -le 4094 ] || return 1
+    if [ "$VLAN_TV_ENABLE" = 1 ]; then
+        [ "${VLAN_TV_IP%.*}" != "${LAN_IP%.*}" ] &&
+            [ "${VLAN_TV_IP%.*}" != 192.168.1 ] || return 1
+    fi
+    valid_ap "$AP2G_SSID" "$AP2G_PSK" && valid_ap "$AP5G_SSID" "$AP5G_PSK" &&
+        [ "${#UPLINK_SSID}" -le 32 ] && valid_psk "$UPLINK_PSK" || return 1
+    [ "$WG_ENABLE" = 1 ] || return 0
+    valid_key "$WG_PRIVKEY" && valid_key "$WG_PEER_PUBKEY" && valid_ip "${WG_ADDR%/*}" || return 1
+    case "${WG_ADDR##*/}" in [1-9]|[12][0-9]|3[0-2]) ;; *) return 1 ;; esac
+    printf '%s\n' "$WG_PEER_ENDPOINT" |
+        grep -Eq '^([a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\]):[0-9]{1,5}$' || return 1
+    [ "${WG_PEER_ENDPOINT##*:}" -ge 1 ] && [ "${WG_PEER_ENDPOINT##*:}" -le 65535 ] &&
+        { [ "$WG_VLAN_ONLY" = 0 ] || [ "$VLAN_TV_ENABLE" = 1 ]; }
+}
+
+# The same validator runs as cfguser before publishing a change.
+if [ "$1" = --check ] && [ "$#" = 2 ]; then
+    load_config "$2" && validate
+    exit $?
+fi
+[ "$(id -u)" = 0 ] || exit 2
+case "$#:$*" in 0:|1:--reload-dns) ;; *) exit 2 ;; esac
+
+LOCK_DIR=/tmp/router-network.lock
+mkdir "$LOCK_DIR" 2>/dev/null || { echo 'Router apply or scan already running.' >&2; exit 3; }
+trap 'rm -f "$LOCK_DIR/config" "$LOCK_DIR/wg.key" "$LOCK_DIR/adblock"; rmdir "$LOCK_DIR"' EXIT
+trap 'exit 1' HUP INT TERM
+
+adblock_file=/tmp/router-private/adblock.conf
+adblock_include="conf-file=$adblock_file"
+
+snapshot_adblock() {
+    # Read the staged list as cfguser, then generate a root-owned include.
+    # dnsmasq reads config before dropping privileges.
+    timeout -k 1 3 setuidgid cfguser dd if=/tmp/router-cfg/adblock.conf \
+        iflag=fullblock bs=4096 count=131 status=none > "$LOCK_DIR/adblock" &&
+        awk -f /usr/lib/router-domain.awk -f /usr/lib/router-adblock.awk \
+            "$LOCK_DIR/adblock" > "$adblock_file.new" &&
+        mv -fT "$adblock_file.new" "$adblock_file"
+}
+
+if [ "$1" = --reload-dns ]; then
+    [ -s /tmp/dnsmasq.conf ] || exit 1
+    # The saved list takes effect on the next apply if blocking is disabled.
+    grep -Fxq "$adblock_include" /tmp/dnsmasq.conf || exit 0
+    snapshot_adblock && dnsmasq --test -C /tmp/dnsmasq.conf || exit 1
+    if pidof dnsmasq >/dev/null; then
+        killall dnsmasq || exit 1
+        for attempt in 1 2 3 4 5; do
+            pidof dnsmasq >/dev/null || break
+            sleep 1
+        done
+        ! pidof dnsmasq >/dev/null || exit 1
+    fi
+    dnsmasq -C /tmp/dnsmasq.conf
+    exit $?
+fi
+
+# Open the untrusted path as cfguser, with a time and size limit. Root
+# validates a private snapshot and never opens the cfguser path itself.
+if ! timeout -k 1 2 setuidgid cfguser dd if=/tmp/router-cfg/router.conf \
+    iflag=fullblock bs=8193 count=1 status=none > "$LOCK_DIR/config" ||
+    ! load_config "$LOCK_DIR/config" || ! validate; then
+    echo 'Invalid router configuration.' >&2
+    exit 2
+fi
+
+log() { printf '[%s] %s\n' "$(date '+%H:%M:%S')" "$*"; }
+failed=0
+step() {
+    description=$1
+    shift
+    log "$description"
+    "$@" && return 0
+    log "FAILED: $description"
+    failed=1
+    return 1
+}
+load_mod() {
+    for module in "$@"; do
+        name=$(printf '%s' "$module" | tr - _)
+        [ -d "/sys/module/$name" ] && continue
+        log "Loading $module"
+        if [ "$module" = rtl8192ee ]; then
+            insmod "/lib/modules/$module.ko" ips=0 || log "Could not load $module"
+        else
+            insmod "/lib/modules/$module.ko" || log "Could not load $module"
+        fi
+    done
+}
+disable_forwarding() { echo 0 > /proc/sys/net/ipv4/ip_forward; }
+enable_forwarding() { echo 1 > /proc/sys/net/ipv4/ip_forward; }
+set_qdisc() { echo fq_codel > /proc/sys/net/core/default_qdisc; }
+
+log "Applying configuration (mode=$MODE)"
+step 'Disable forwarding during reconfiguration' disable_forwarding || exit 1
+load_mod llc stp bridge 8021q
+load_mod sch_fq_codel
+step 'Set fq_codel as the default qdisc' set_qdisc
+
+log 'Stop router daemons'
+if pidof hostapd wpa_supplicant dnsmasq udhcpc >/dev/null; then
+    killall hostapd wpa_supplicant dnsmasq udhcpc 2>/dev/null || true
+    sleep 1
+fi
+
+remove_vlan() {
+    if ip link show br-vlan >/dev/null 2>&1; then
+        for port in /sys/class/net/br-vlan/brif/*; do
+            [ -e "$port" ] || continue
+            brctl delif br-vlan "${port##*/}" 2>/dev/null || true
+        done
+        ip link set br-vlan down 2>/dev/null || true
+        brctl delbr br-vlan 2>/dev/null || ip link del br-vlan 2>/dev/null || true
+    fi
+    [ -f /tmp/router-vlan ] || return 0
+    read -r old_vlan < /tmp/router-vlan || return 1
+    if ip link show "$old_vlan" >/dev/null 2>&1; then
+        ip link del "$old_vlan" || return 1
+    fi
+    rm -f /tmp/router-vlan
+}
+check_bridge_port() {
+    [ "$(cat /sys/class/net/br0/address)" = "$(cat /sys/class/net/eth0/address)" ] &&
+        [ "$(cat /sys/class/net/br0/brif/eth0/state)" = 3 ]
+}
+setup_bridge() {
+    if ! ip link show br0 >/dev/null 2>&1; then
+        brctl addbr br0 || return 1
+    fi
+    # The RTL8676 switch traps the eth0 MAC programmed when the NIC opens.
+    # Pin the bridge MAC before any Ethernet or Wi-Fi port can elect a new one.
+    lan_mac=$(cat /sys/class/net/eth0/address) &&
+        ip link set br0 address "$lan_mac" &&
+        brctl stp br0 off && brctl setfd br0 0 &&
+        ip link set eth0 up && ip link set br0 up || return 1
+    if [ ! -e /sys/class/net/br0/brif/eth0 ]; then
+        brctl addif br0 eth0 || return 1
+    fi
+    if ! ip -4 addr show dev br0 | grep -Fq "inet $LAN_IP/24 "; then
+        ip -4 addr flush dev br0 scope global &&
+            ip addr add "$LAN_IP/24" dev br0 || return 1
+    fi
+    check_bridge_port || return 1
+    if ip -4 addr show dev eth0 | grep -q 'inet 192\.168\.1\.1/24 '; then
+        ip addr del 192.168.1.1/24 dev eth0 || return 1
+    fi
+}
+setup_vlan() {
+    remove_vlan || return 1
+    [ "$VLAN_TV_ENABLE" = 1 ] || return 0
+    vlan_dev="eth0.$VLAN_TV_ID"
+    printf '%s\n' "$vlan_dev" > /tmp/router-vlan || return 1
+    if ! ip link show "$vlan_dev" >/dev/null 2>&1; then
+        vconfig add eth0 "$VLAN_TV_ID" || return 1
+    fi
+    if ! ip link show br-vlan >/dev/null 2>&1; then
+        brctl addbr br-vlan || return 1
+    fi
+    brctl stp br-vlan off && brctl setfd br-vlan 0 &&
+        ip link set "$vlan_dev" up || return 1
+    if [ ! -e "/sys/class/net/br-vlan/brif/$vlan_dev" ]; then
+        brctl addif br-vlan "$vlan_dev" || return 1
+    fi
+    ip -4 addr flush dev br-vlan scope global &&
+        ip addr add "$VLAN_TV_IP/24" dev br-vlan &&
+        ip link set br-vlan up || return 1
+    VLAN_IF=br-vlan
+}
+restore_eth0() {
+    if [ -e /sys/class/net/br0/brif/eth0 ]; then
+        brctl delif br0 eth0 || ip link set eth0 nomaster || ip link delete br0 || return 1
+    fi
+    if ip link show br0 >/dev/null 2>&1; then
+        ip link set br0 down || log 'Could not bring br0 down during Ethernet recovery'
+        ip -4 addr flush dev br0 scope global || log 'Could not clear br0 addresses during Ethernet recovery'
+    fi
+    ip link set eth0 up && ip addr replace 192.168.1.1/24 dev eth0
+}
+
+LAN_IF=br0
+LAN_ACTIVE_IP=$LAN_IP
+VLAN_IF=
+if ! step 'Configure LAN bridge' setup_bridge || ! step 'Configure TV/IoT VLAN' setup_vlan; then
+    step 'Restore Ethernet management at 192.168.1.1' restore_eth0 || exit 1
+    step 'Remove managed VLAN after network setup failure' remove_vlan
+    LAN_IF=eth0
+    LAN_ACTIVE_IP=192.168.1.1
+    VLAN_IF=
+fi
+
+start_dnsmasq() {
+    prefix="${LAN_ACTIVE_IP%.*}"
+    cat > /tmp/dnsmasq.conf <<DNS || return 1
+user=root
+interface=$LAN_IF
+bind-dynamic
+dhcp-range=$prefix.50,$prefix.150,255.255.255.0,12h
+resolv-file=/tmp/resolv.conf.auto
+dhcp-leasefile=/tmp/dhcp.leases
+no-hosts
+DNS
+    if [ -n "$VLAN_IF" ]; then
+        prefix="${VLAN_TV_IP%.*}"
+        cat >> /tmp/dnsmasq.conf <<DNSV || return 1
+interface=$VLAN_IF
+dhcp-range=$prefix.50,$prefix.150,255.255.255.0,12h
+DNSV
+    fi
+    if [ "$ADBLOCK_ENABLE" = 1 ]; then
+        if ! snapshot_adblock; then
+            log 'Using the baked-in DNS blocklist because the staged list is unavailable'
+            cp /etc/adblock.conf "$adblock_file" || return 1
+        fi
+        printf '%s\n' "$adblock_include" >> /tmp/dnsmasq.conf || return 1
+    fi
+    touch /tmp/dhcp.leases && chmod 644 /tmp/dhcp.leases && dnsmasq -C /tmp/dnsmasq.conf
+}
+. /usr/lib/router-radio.sh
+
+hex_ssid() { printf '%s' "$1" | hexdump -v -e '1/1 "%02x"'; }
+start_ap() {
+    ap_config="/tmp/hostapd-$1.conf"
+    case "${#5}" in
+        64) ap_security="wpa_psk=$5" ;;
+        *) ap_security="wpa_passphrase=$5" ;;
+    esac
+    ssid_hex=$(hex_ssid "$4") && [ -n "$ssid_hex" ] || return 1
+    ap_extra="ieee80211n=1"
+    [ "$3" = a ] && ap_extra="ieee80211n=1
+ieee80211ac=1"
+    ap_bridge=${7:-br0}
+    cat > "$ap_config" <<AP || return 1
+interface=$2
+bridge=$ap_bridge
+driver=nl80211
+country_code=IN
+ieee80211d=1
+ssid2=$ssid_hex
+hw_mode=$3
+channel=$6
+$ap_extra
+wmm_enabled=1
+wpa=2
+$ap_security
+wpa_key_mgmt=WPA-PSK
+rsn_pairwise=CCMP
+AP
+    # Keep daemon diagnostics out of the log because config errors can echo secrets.
+    hostapd -B "$ap_config" >/dev/null 2>&1
+}
+start_2g() {
+    br_2g=br0
+    if [ -n "$VLAN_IF" ] && { [ "$VLAN_TV_WIFI" = 2g ] || [ "$VLAN_TV_WIFI" = both ]; }; then
+        br_2g=$VLAN_IF
+    fi
+    ip link set "$IF_2G" down &&
+        ip link set "$IF_2G" address 90:8d:78:89:f5:7f &&
+        start_ap 2g "$IF_2G" g "$AP2G_SSID" "$AP2G_PSK" "$AP2G_CHAN" "$br_2g"
+}
+enable_led() {
+    phy=$(readlink "/sys/class/net/$IF_AC600/phy80211") || return 1
+    led_set=0
+    for trigger in /sys/class/leds/rtw88-*/trigger; do
+        [ -e "$trigger" ] || continue
+        if grep -qw "${phy##*/}radio" "$trigger"; then
+            echo "${phy##*/}radio" > "$trigger" || return 1
+            led_set=1
+        fi
+    done
+    [ "$led_set" = 1 ] || log "AC600 LED trigger ${phy##*/}radio is unavailable"
+}
+reset_radio() {
+    ip link set "$1" down || return 1
+    if [ -e "/sys/class/net/br0/brif/$1" ]; then
+        brctl delif br0 "$1" || return 1
+    fi
+    if [ -e "/sys/class/net/br-vlan/brif/$1" ]; then
+        brctl delif br-vlan "$1" || return 1
+    fi
+    ip -4 addr flush dev "$1" scope global
+}
+start_uplink() {
+    ssid_hex=$(hex_ssid "$UPLINK_SSID") && [ -n "$ssid_hex" ] || return 1
+    case "${#UPLINK_PSK}" in
+        0) security='key_mgmt=NONE' ;;
+        64) security="psk=$UPLINK_PSK" ;;
+        *) security="psk=\"$UPLINK_PSK\"" ;;
+    esac
+    frequencies=
+    if [ "$UPLINK_BAND" = 5g ]; then
+        frequencies='freq_list=5180 5200 5220 5240 5260 5280 5300 5320 5500 5520 5540 5560 5580 5600 5620 5640 5660 5680 5700 5720 5745 5765 5785 5805 5825 5845 5865 5885'
+    fi
+    cat > /tmp/wpa.conf <<WPA || return 1
+ctrl_interface=/var/run/wpa_supplicant
+network={
+    ssid=$ssid_hex
+    $security
+    $frequencies
+}
+WPA
+    wpa_supplicant -B -i "$WAN_IF" -c /tmp/wpa.conf >/dev/null 2>&1
+}
+
+load_mod libarc4 cfg80211 mac80211
+if { [ "$AP_2G" = 1 ] && [ "$LAN_IF" = br0 ] && [ -n "$AP2G_SSID" ]; } ||
+    { [ "$UPLINK_BAND" = 2g ] && [ -n "$UPLINK_SSID" ]; }; then
+    load_mod rtlwifi rtl_pci btcoexist rtl8192ee
+fi
+find_radios
+if [ -n "$IF_2G" ]; then
+    step 'Reset onboard interface and old uplink address' reset_radio "$IF_2G" || exit 1
+fi
+if [ "$AP_2G" = 1 ] && [ "$LAN_IF" = br0 ] && [ -n "$AP2G_SSID" ]; then
+    if [ -n "$IF_2G" ]; then
+        step 'Start 2.4 GHz AP' start_2g
+    else
+        log 'FAILED: Onboard radio is unavailable'
+        failed=1
+    fi
+fi
+
+step 'Start LAN DHCP and DNS' start_dnsmasq
+load_mod nls_base usb-common usbcore ehci-hcd ehci-platform ohci-hcd ohci-platform
+sleep 2
+load_mod rtw88_core rtw88_usb rtw88_88xxa rtw88_8821a rtw88_8821au rtw88_8812a rtw88_8812au
+sleep 1
+find_radios
+log "Radios: onboard=${IF_2G:-unavailable}, AC600=${IF_AC600:-unavailable}"
+if [ -n "$IF_AC600" ]; then
+    step 'Reset AC600 interface and old uplink address' reset_radio "$IF_AC600" || exit 1
+elif [ "$AP_5G" = 1 ] && [ -n "$AP5G_SSID" ]; then
+    log 'FAILED: AC600 is unavailable for the configured AP'
+    failed=1
+fi
+WAN_IF=
+if [ -n "$UPLINK_BAND" ] && [ -n "$UPLINK_SSID" ]; then
+    case "$UPLINK_BAND" in
+        5g) WAN_IF=$IF_AC600 ;;
+        2g) WAN_IF=$IF_2G ;;
+    esac
+    if [ -z "$WAN_IF" ]; then
+        log "FAILED: $UPLINK_BAND uplink radio is unavailable"
+        failed=1
+    fi
+elif [ -d /sys/class/net/wan0 ]; then
+    WAN_IF=wan0
+fi
+
+# Reserve a router-owned table and replace it in one nft transaction.
+WG_INGRESS=
+if [ "$WG_ENABLE" = 1 ]; then
+    if [ "$WG_VLAN_ONLY" = 1 ]; then
+        [ -z "$VLAN_IF" ] || WG_INGRESS="\"$VLAN_IF\""
+    else
+        WG_INGRESS="\"$LAN_IF\""
+        [ -z "$VLAN_IF" ] || WG_INGRESS="{ \"$LAN_IF\", \"$VLAN_IF\" }"
+    fi
+fi
+setup_firewall() {
+    nft -f - <<NFT
+add table inet dsl_router
+delete table inet dsl_router
+table inet dsl_router {
+    chain input {
+        type filter hook input priority 0; policy accept;
+        $( [ -z "$WAN_IF" ] || printf '%s\n' \
+            "iifname \"$WAN_IF\" udp sport 67 udp dport 68 accept" \
+            "iifname \"$WAN_IF\" ct state established,related accept" \
+            "iifname \"$WAN_IF\" drop" )
+        $( if [ -n "$VLAN_IF" ] && [ "$VLAN_TV_ISOLATE" = 1 ]; then printf '%s\n' \
+            "iifname \"$VLAN_IF\" udp dport { 53, 67 } accept" \
+            "iifname \"$VLAN_IF\" tcp dport 53 accept" \
+            "iifname \"$VLAN_IF\" drop"; fi )
+        iifname "wg0" ct state established,related accept
+        iifname "wg0" drop
+    }
+    chain prerouting {
+        type filter hook prerouting priority mangle; policy accept;
+        $( [ -z "$WG_INGRESS" ] || printf '%s\n' \
+            "iifname $WG_INGRESS meta nfproto ipv4 meta mark set 0x66" )
+    }
+    chain forward {
+        type filter hook forward priority 0; policy accept;
+        $( if [ -n "$VLAN_IF" ] && [ "$DNS_FORCE" = 1 ]; then printf '%s\n' \
+            "iifname \"$VLAN_IF\" udp dport { 53, 853 } drop" \
+            "iifname \"$VLAN_IF\" tcp dport { 53, 853 } drop"; fi )
+        $( if [ -n "$VLAN_IF" ] && [ "$VLAN_TV_ISOLATE" = 1 ]; then printf '%s\n' \
+            "iifname \"$VLAN_IF\" oifname \"$LAN_IF\" drop" \
+            "iifname \"$LAN_IF\" oifname \"$VLAN_IF\" drop"; fi )
+        $( [ -z "$WG_INGRESS" ] || printf '%s\n' \
+            "iifname $WG_INGRESS oifname != \"wg0\" drop" )
+        $( [ -z "$WAN_IF" ] || printf '%s\n' "iifname \"$WAN_IF\" ct state new drop" )
+        iifname "wg0" ct state new drop
+    }
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        $( [ -z "$WAN_IF" ] || printf '%s\n' "oifname \"$WAN_IF\" masquerade" )
+        oifname "wg0" masquerade
+    }
+}
+NFT
+}
+
+# Bring up the WAN after the firewall protects router management services.
+load_mod nf_defrag_ipv4 nf_defrag_ipv6 nf_conntrack nf_nat nf_tables nft_ct nft_nat nft_masq nft_chain_nat
+step 'Install router firewall and NAT' setup_firewall || exit 1
+br_5g=br0
+if [ -n "$VLAN_IF" ] && { [ "$VLAN_TV_WIFI" = 5g ] || [ "$VLAN_TV_WIFI" = both ]; }; then
+    br_5g=$VLAN_IF
+fi
+if [ "$AP_5G" = 1 ] && [ "$LAN_IF" = br0 ] &&
+    [ -n "$IF_AC600" ] && [ -n "$AP5G_SSID" ] &&
+    step 'Start 5 GHz AP' start_ap 5g "$IF_AC600" a "$AP5G_SSID" "$AP5G_PSK" "$AP5G_CHAN" "$br_5g"; then
+    step 'Set AC600 radio LED' enable_led
+fi
+if [ "$WAN_IF" = wan0 ]; then
+    if step 'Bring up wired LAN4 WAN (wan0)' ip link set wan0 up; then
+        step 'Start wired WAN DHCP client' udhcpc -b -i wan0 -s /usr/share/udhcpc/default.script -p /var/run/udhcpc.pid
+    fi
+elif [ -n "$WAN_IF" ] && step "Bring up $UPLINK_BAND uplink" ip link set "$WAN_IF" up; then
+    [ "$WAN_IF" != "$IF_AC600" ] || step 'Set AC600 radio LED' enable_led
+    if step "Start $UPLINK_BAND uplink" start_uplink; then
+        step 'Start uplink DHCP client' udhcpc -b -i "$WAN_IF" -s /usr/share/udhcpc/default.script -p /var/run/udhcpc.pid
+    fi
+fi
+
+if [ "$LAN_IF" = br0 ] && ! step 'Verify wired bridge MAC and forwarding state' check_bridge_port; then
+    step 'Restore Ethernet management at 192.168.1.1' restore_eth0
+    killall hostapd wpa_supplicant dnsmasq udhcpc 2>/dev/null || true
+    step 'Remove managed VLAN after bridge failure' remove_vlan
+    LAN_IF=eth0
+    LAN_ACTIVE_IP=192.168.1.1
+    VLAN_IF=
+    step 'Restore Ethernet DHCP and DNS' start_dnsmasq
+    exit 1
+fi
+
+clear_wireguard() {
+    if ip link show wg0 >/dev/null 2>&1; then ip link del wg0 || return 1; fi
+    if ip rule show 2>/dev/null | grep -q '^1066:'; then
+        ip rule del priority 1066 fwmark 0x66 table 66 || return 1
+    fi
+}
+start_wireguard() {
+    if ! ip rule add priority 1066 fwmark 0x66 table 66; then
+        log 'WireGuard policy routing requires CONFIG_IP_ADVANCED_ROUTER and CONFIG_IP_MULTIPLE_TABLES'
+        return 1
+    fi
+    load_mod libchacha libpoly1305 libchacha20poly1305 libcurve25519 ip_tunnel udp_tunnel ip6_udp_tunnel wireguard
+    ip link add wg0 type wireguard || return 1
+    printf '%s\n' "$WG_PRIVKEY" > "$LOCK_DIR/wg.key" &&
+        wg set wg0 private-key "$LOCK_DIR/wg.key" peer "$WG_PEER_PUBKEY" \
+            allowed-ips 0.0.0.0/0 endpoint "$WG_PEER_ENDPOINT" persistent-keepalive 25 >/dev/null 2>&1
+    result=$?
+    rm -f "$LOCK_DIR/wg.key"
+    [ "$result" -eq 0 ] &&
+        ip addr add "$WG_ADDR" dev wg0 &&
+        ip link set wg0 mtu 1280 &&
+        ip link set wg0 up &&
+        ip route add default dev wg0 table 66
+}
+step 'Clear previous WireGuard state' clear_wireguard || exit 1
+if [ "$WG_ENABLE" = 1 ]; then
+    if [ -z "$WG_INGRESS" ]; then
+        log 'FAILED: WireGuard VLAN unavailable'
+        failed=1
+    elif ! step 'Configure WireGuard tunnel and routing' start_wireguard; then
+        step 'Clean up incomplete WireGuard setup' clear_wireguard
+    fi
+fi
+
+step 'Enable IPv4 forwarding' enable_forwarding
+log "Finished with status $failed (LAN=$LAN_IF WAN=${WAN_IF:-none} VLAN=${VLAN_IF:-none})"
+exit "$failed"

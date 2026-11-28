@@ -1,0 +1,163 @@
+name: Auto-Update Linux & Dependencies
+
+on:
+  schedule:
+    # Every Monday at 03:00 UTC
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      auto_tag:
+        description: "Automatically commit, tag, and publish a GitHub Release if build passes"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  check-and-build:
+    name: Check Upstream Updates & Verified Auto-Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check upstream releases (Linux stable series + Dropbear + dnsmasq)
+        id: check
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+
+          with open("versions.env") as f:
+              text = f.read()
+
+          def get_var(name):
+              m = re.search(rf'^{name}="([^"]+)"', text, re.M)
+              return m.group(1) if m else ""
+
+          series = get_var("LINUX_SERIES")
+          cur_linux = get_var("LINUX_VER")
+          cur_dropbear = get_var("DROPBEAR_VER")
+          cur_dnsmasq = get_var("DNSMASQ_VER")
+
+          updates = {}
+
+          # 1. Check kernel.org releases.json for latest point release in LINUX_SERIES (e.g. 7.3.x)
+          try:
+              with urllib.request.urlopen("https://www.kernel.org/releases.json", timeout=15) as r:
+                  data = json.load(r)
+              for rel in data.get("releases", []):
+                  v = rel.get("version", "")
+                  if v.startswith(series + ".") and not any(x in v for x in ("-rc", "next")):
+                      if v != cur_linux:
+                          updates["LINUX_VER"] = v
+                      break
+          except Exception as e:
+              print("kernel.org check warning:", e)
+
+          # 2. Check Dropbear releases page
+          try:
+              with urllib.request.urlopen("https://matt.ucc.asn.au/dropbear/releases/", timeout=15) as r:
+                  html = r.read().decode("utf-8", "ignore")
+              vers = sorted(set(re.findall(r'dropbear-(\d{4}\.\d+)\.tar\.bz2', html)),
+                            key=lambda s: tuple(int(x) for x in s.split(".")))
+              if vers and vers[-1] != cur_dropbear:
+                  updates["DROPBEAR_VER"] = vers[-1]
+          except Exception as e:
+              print("dropbear check warning:", e)
+
+          # 3. Check dnsmasq releases page
+          try:
+              with urllib.request.urlopen("https://thekelleys.org.uk/dnsmasq/", timeout=15) as r:
+                  html = r.read().decode("utf-8", "ignore")
+              vers = sorted(set(re.findall(r'dnsmasq-(\d+\.\d+(?:\.\d+)?)\.tar\.xz', html)),
+                            key=lambda s: tuple(int(x) for x in s.split(".")))
+              if vers and vers[-1] != cur_dnsmasq:
+                  updates["DNSMASQ_VER"] = vers[-1]
+          except Exception as e:
+              print("dnsmasq check warning:", e)
+
+          if not updates:
+              print("All pinned versions are up to date.")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  out.write("changed=false\n")
+          else:
+              for k, v in updates.items():
+                  print(f"Updating {k}: {get_var(k)} -> {v}")
+                  text = re.sub(rf'^{k}="[^"]+"', f'{k}="{v}"', text, flags=re.M)
+              with open("versions.env", "w") as f:
+                  f.write(text)
+              new_linux = updates.get("LINUX_VER", cur_linux)
+              summary = ", ".join(f"{k}={v}" for k, v in updates.items())
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  out.write("changed=true\n")
+                  out.write(f"linux_ver={new_linux}\n")
+                  out.write(f"summary={summary}\n")
+          PY
+
+      - name: Install host build dependencies
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake bc bison bzip2 cpio curl flex g++ gcc git \
+            libelf-dev libssl-dev libtool make patch pkg-config python3 \
+            squashfs-tools xz-utils
+
+      - name: Cache strict MIPS-I soft-float toolchain
+        if: steps.check.outputs.changed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: toolchain
+          key: mips1-muslsf-toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/01-build-toolchain.sh') }}
+
+      - name: Cache upstream source tarballs & firmware blobs
+        if: steps.check.outputs.changed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: downloads
+          key: upstream-downloads-${{ hashFiles('versions.env', 'scripts/02-build-userspace.sh', 'scripts/03-build-kernel.sh') }}
+          restore-keys: |
+            upstream-downloads-
+
+      - name: Full build + ISA audit + RAM/Flash/LZMA verification gates
+        if: steps.check.outputs.changed == 'true'
+        env:
+          VERSION: auto-${{ steps.check.outputs.linux_ver }}
+        run: ./build.sh --all
+
+      - name: Commit updated versions.env, auto-tag, and publish Release
+        if: steps.check.outputs.changed == 'true' && (github.event_name == 'schedule' || github.event.inputs.auto_tag == 'true')
+        env:
+          LINUX_VER: ${{ steps.check.outputs.linux_ver }}
+          SUMMARY: ${{ steps.check.outputs.summary }}
+        run: |
+          TAG="v${LINUX_VER}-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add versions.env
+          git commit -m "chore: bump upstream versions ($SUMMARY)"
+          git tag -a "$TAG" -m "Automated verified build: $SUMMARY"
+          git push origin HEAD:main
+          git push origin "$TAG"
+          echo "tag=$TAG" >> "$GITHUB_ENV"
+
+      - name: Attach verified firmware image to GitHub Release
+        if: env.tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.tag }}
+          name: "DSL-2750U Linux ${{ steps.check.outputs.linux_ver }} (${{ env.tag }})"
+          body: |
+            Automated verified firmware build (${{ steps.check.outputs.summary }}).
+            Passed all hardware safety gates:
+            - Strict MIPS-I RLX5281 ISA audit (`rejected=0`)
+            - RAM decompression ceiling (`.bss < 0x80600000`)
+            - 8 MiB SPI NOR flash ceiling (`< 0x6a0000`, `mtd0`/`mtd3` untouched)
+            - Vendor bootloader LZMA roundtrip (`rc=0 raw_match=1`)
+          files: |
+            build/dsl2750u-linux${{ steps.check.outputs.linux_ver }}-auto-${{ steps.check.outputs.linux_ver }}.img
+            build/dsl2750u-linux${{ steps.check.outputs.linux_ver }}-auto-${{ steps.check.outputs.linux_ver }}.img.sha256

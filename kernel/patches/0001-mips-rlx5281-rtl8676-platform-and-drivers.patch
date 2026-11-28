@@ -1,0 +1,2800 @@
+--- /dev/null
++++ b/arch/mips/configs/rtl8676_defconfig
+@@ -0,0 +1,69 @@
++CONFIG_MACH_RTL8676=y
++CONFIG_CPU_RLX5281=y
++CONFIG_CPU_BIG_ENDIAN=y
++CONFIG_32BIT=y
++CONFIG_PAGE_SIZE_4KB=y
++CONFIG_HZ_100=y
++CONFIG_EXPERT=y
++CONFIG_EMBEDDED=y
++CONFIG_CC_OPTIMIZE_FOR_SIZE=y
++# CONFIG_SMP is not set
++# CONFIG_PREEMPTION is not set
++# CONFIG_NO_HZ_IDLE is not set
++# CONFIG_HIGH_RES_TIMERS is not set
++# CONFIG_MIPS_FP_SUPPORT is not set
++# CONFIG_MODULES is not set
++CONFIG_NET=y
++CONFIG_INET=y
++CONFIG_NETDEVICES=y
++CONFIG_MTD=y
++CONFIG_MTD_CHAR=y
++CONFIG_MTD_BLOCK=y
++CONFIG_SQUASHFS=y
++CONFIG_SQUASHFS_FILE_CACHE=y
++CONFIG_SQUASHFS_DECOMP_SINGLE=y
++CONFIG_SQUASHFS_LZMA=y
++CONFIG_BLOCK=y
++# CONFIG_PCI is not set
++# CONFIG_USB_SUPPORT is not set
++# CONFIG_SOUND is not set
++# CONFIG_DRM is not set
++# CONFIG_INPUT is not set
++# CONFIG_HID is not set
++# CONFIG_I2C is not set
++# CONFIG_SPI is not set
++# CONFIG_HW_RANDOM is not set
++# CONFIG_VT is not set
++# CONFIG_AIO is not set
++# CONFIG_IO_URING is not set
++# CONFIG_KALLSYMS is not set
++# CONFIG_SLUB_DEBUG is not set
++# CONFIG_FTRACE is not set
++# CONFIG_DEBUG_KERNEL is not set
++# CONFIG_STACKPROTECTOR is not set
++# CONFIG_SECURITY is not set
++# CONFIG_KEXEC is not set
++# CONFIG_CRASH_DUMP is not set
++CONFIG_PRINTK=y
++CONFIG_BUG=y
++CONFIG_TTY=y
++CONFIG_SERIAL_8250=y
++CONFIG_SERIAL_8250_CONSOLE=y
++CONFIG_SERIAL_8250_NR_UARTS=1
++CONFIG_SERIAL_8250_RUNTIME_UARTS=1
++CONFIG_EARLY_PRINTK=y
++CONFIG_DEVTMPFS=y
++CONFIG_DEVTMPFS_MOUNT=y
++CONFIG_PROC_FS=y
++CONFIG_SYSFS=y
++CONFIG_TMPFS=y
++CONFIG_BINFMT_ELF=y
++CONFIG_BINFMT_SCRIPT=y
++CONFIG_BLK_DEV_INITRD=y
++CONFIG_INITRAMFS_SOURCE="../rtl-initramfs.list"
++CONFIG_RD_GZIP=y
++CONFIG_KERNEL_GZIP=y
++CONFIG_INITRAMFS_COMPRESSION_GZIP=y
++CONFIG_UNIX98_PTYS=y
++CONFIG_POSIX_TIMERS=y
++CONFIG_MULTIUSER=y
+--- a/arch/mips/include/asm/cpu.h
++++ b/arch/mips/include/asm/cpu.h
+@@ -295,6 +295,7 @@
+ 	/*
+ 	 * R2000 class processors
+ 	 */
++	CPU_RLX5281,
+ 	CPU_R2000, CPU_R3000, CPU_R3000A, CPU_R3041, CPU_R3051, CPU_R3052,
+ 	CPU_R3081, CPU_R3081E,
+ 
+--- a/arch/mips/include/asm/cpu-type.h
++++ b/arch/mips/include/asm/cpu-type.h
+@@ -93,6 +93,10 @@
+ 	case CPU_P6600:
+ #endif
+ 
++#ifdef CONFIG_SYS_HAS_CPU_RLX5281
++	case CPU_RLX5281:
++#endif
++
+ #ifdef CONFIG_SYS_HAS_CPU_R3000
+ 	case CPU_R2000:
+ 	case CPU_R3000:
+--- a/arch/mips/include/asm/idle.h
++++ b/arch/mips/include/asm/idle.h
+@@ -11,7 +11,11 @@
+ 
+ static inline int using_skipover_handler(void)
+ {
++#ifdef CONFIG_CPU_RLX5281
++	return 0;
++#else
+ 	return cpu_wait == r4k_wait;
++#endif
+ }
+ 
+ extern void __init check_wait(void);
+--- a/arch/mips/include/asm/isadep.h
++++ b/arch/mips/include/asm/isadep.h
+@@ -10,7 +10,7 @@
+ #ifndef __ASM_ISADEP_H
+ #define __ASM_ISADEP_H
+ 
+-#if defined(CONFIG_CPU_R3000)
++#if defined(CONFIG_CPU_R3000) || defined(CONFIG_CPU_RLX5281)
+ /*
+  * R2000 or R3000
+  */
+--- /dev/null
++++ b/arch/mips/include/asm/mach-rtl8676/cpu-feature-overrides.h
+@@ -0,0 +1,65 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef __RTL8676_CPU_FEATURE_OVERRIDES_H
++#define __RTL8676_CPU_FEATURE_OVERRIDES_H
++
++/* RLE0412 baseline. Do not infer MIPS32r2 from the model's PRId. */
++#define cpu_has_tlb 1
++#define cpu_has_3kex 1
++#define cpu_has_4kex 0
++#define cpu_has_3k_cache 1
++#define cpu_has_4k_cache 0
++#define cpu_has_fpu 0
++#define cpu_has_32fpr 0
++#define cpu_has_counter 0
++#define cpu_has_watch 0
++#define cpu_has_divec 0
++#define cpu_has_vce 0
++#define cpu_has_llsc 0
++#define cpu_has_prefetch 0
++#define cpu_has_mips16 0
++#define cpu_has_mips16e2 0
++#define cpu_has_mips32r1 0
++#define cpu_has_mips32r2 0
++#define cpu_has_mips32r5 0
++#define cpu_has_mips32r6 0
++#define cpu_has_mips64r1 0
++#define cpu_has_mips64r2 0
++#define cpu_has_mips64r5 0
++#define cpu_has_mips64r6 0
++#define cpu_has_mips_1 1
++#define cpu_has_mips_2 0
++#define cpu_has_mips_3 0
++#define cpu_has_mips_4 0
++#define cpu_has_mips_5 0
++#define cpu_has_64bits 0
++#define cpu_has_64bit_zero_reg 0
++#define cpu_has_64bit_gp_regs 0
++#define cpu_has_64bit_addresses 0
++#define cpu_has_ejtag 0
++#define cpu_has_vtag_icache 0
++#define cpu_has_dc_aliases 0
++#define cpu_has_ic_fills_f_dc 0
++#define cpu_has_pindexed_dcache 1
++#define cpu_has_vint 0
++#define cpu_has_veic 0
++#define cpu_has_userlocal 0
++#define cpu_has_mipsmt 0
++#define cpu_has_dsp 0
++#define cpu_has_dsp2 0
++#define cpu_has_msa 0
++#define cpu_has_rixi 0
++#define cpu_has_mmips 0
++#define cpu_has_segments 0
++#define cpu_has_maar 0
++#define cpu_has_htw 0
++#define cpu_has_tlbinv 0
++#define cpu_has_ufr 0
++#define cpu_has_fre 0
++#define cpu_has_badinstr 0
++#define cpu_has_badinstrp 0
++#define cpu_has_cdmm 0
++#define cpu_dcache_line_size() 32
++#define cpu_icache_line_size() 32
++#define cpu_scache_line_size() 0
++
++#endif
+--- /dev/null
++++ b/arch/mips/include/asm/mach-rtl8676/memory-audit.h
+@@ -0,0 +1,6 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef RTL8676_MEMORY_AUDIT_H
++#define RTL8676_MEMORY_AUDIT_H
++void rtl_memory_sample(void);
++void rtl_memory_audit_start(void);
++#endif
+--- /dev/null
++++ b/arch/mips/include/asm/mach-rtl8676/spaces.h
+@@ -0,0 +1,9 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef __RTL8676_SPACES_H
++#define __RTL8676_SPACES_H
++#ifdef CONFIG_RTL8676_PCIE
++/* Vendor I/O BARs use bus addresses in the physical 0x18c00000 window. */
++#define IO_SPACE_LIMIT 0x18dfffff
++#endif
++#include <asm/mach-generic/spaces.h>
++#endif
+--- a/arch/mips/include/asm/stackframe.h
++++ b/arch/mips/include/asm/stackframe.h
+@@ -42,7 +42,7 @@
+ 	cfi_restore \reg \offset \docfi
+ 	.endm
+ 
+-#if defined(CONFIG_CPU_R3000)
++#if defined(CONFIG_CPU_R3000) || defined(CONFIG_CPU_RLX5281)
+ #define STATMASK 0x3f
+ #else
+ #define STATMASK 0x1f
+@@ -352,7 +352,7 @@
+ 		cfi_ld	sp, PT_R29, \docfi
+ 		.endm
+ 
+-#if defined(CONFIG_CPU_R3000)
++#if defined(CONFIG_CPU_R3000) || defined(CONFIG_CPU_RLX5281)
+ 
+ 		.macro	RESTORE_SOME docfi=0
+ 		.set	push
+@@ -481,7 +481,7 @@
+ 		.macro	KMODE
+ 		mfc0	t0, CP0_STATUS
+ 		li	t1, ST0_KERNEL_CUMASK | (STATMASK & ~1)
+-#if defined(CONFIG_CPU_R3000)
++#if defined(CONFIG_CPU_R3000) || defined(CONFIG_CPU_RLX5281)
+ 		andi	t2, t0, ST0_IEP
+ 		srl	t2, 2
+ 		or	t0, t2
+--- a/arch/mips/include/asm/vermagic.h
++++ b/arch/mips/include/asm/vermagic.h
+@@ -20,6 +20,8 @@
+ #define MODULE_PROC_FAMILY "MIPS64_R5 "
+ #elif defined CONFIG_CPU_MIPS64_R6
+ #define MODULE_PROC_FAMILY "MIPS64_R6 "
++#elif defined CONFIG_CPU_RLX5281
++#define MODULE_PROC_FAMILY "RLX5281 "
+ #elif defined CONFIG_CPU_R3000
+ #define MODULE_PROC_FAMILY "R3000 "
+ #elif defined CONFIG_CPU_R4300
+--- a/arch/mips/Kbuild.platforms
++++ b/arch/mips/Kbuild.platforms
+@@ -22,6 +22,7 @@
+ platform-$(CONFIG_MACH_NINTENDO64)	+= n64/
+ platform-$(CONFIG_PIC32MZDA)		+= pic32/
+ platform-$(CONFIG_RALINK)		+= ralink/
++platform-$(CONFIG_MACH_RTL8676)	+= rtl8676/
+ platform-$(CONFIG_MIKROTIK_RB532)	+= rb532/
+ platform-$(CONFIG_SGI_IP22)		+= sgi-ip22/
+ platform-$(CONFIG_SGI_IP27)		+= sgi-ip27/
+--- a/arch/mips/Kconfig
++++ b/arch/mips/Kconfig
+@@ -83,8 +83,8 @@
+ 	select HAVE_MOD_ARCH_SPECIFIC
+ 	select HAVE_NMI
+ 	select HAVE_PAGE_SIZE_4KB if !CPU_LOONGSON2EF && !CPU_LOONGSON64
+-	select HAVE_PAGE_SIZE_16KB if !CPU_R3000
+-	select HAVE_PAGE_SIZE_64KB if !CPU_R3000
++	select HAVE_PAGE_SIZE_16KB if !CPU_R3000 && !CPU_RLX5281
++	select HAVE_PAGE_SIZE_64KB if !CPU_R3000 && !CPU_RLX5281
+ 	select HAVE_PERF_EVENTS
+ 	select HAVE_PERF_REGS
+ 	select HAVE_PERF_USER_STACK_DUMP
+@@ -694,6 +694,26 @@
+ 	select ARCH_HAS_RESET_CONTROLLER
+ 	select RESET_CONTROLLER
+ 
++config MACH_RTL8676
++	bool "Realtek RTL8676 / RLX5281 (local experiment)"
++	select HAVE_PCI
++	select BOOT_RAW
++	select NO_EXCEPT_FILL
++	select DMA_NONCOHERENT
++	select SYS_HAS_CPU_RLX5281
++	select IRQ_MIPS_CPU
++	select SYS_SUPPORTS_BIG_ENDIAN
++	select SYS_SUPPORTS_32BIT_KERNEL
++	select SYS_HAS_EARLY_PRINTK
++	select IRQ_DOMAIN
++	select USB_EHCI_BIG_ENDIAN_DESC if CPU_BIG_ENDIAN
++	select USB_EHCI_BIG_ENDIAN_MMIO if CPU_BIG_ENDIAN
++	select USB_OHCI_BIG_ENDIAN_DESC if CPU_BIG_ENDIAN
++	select USB_OHCI_BIG_ENDIAN_MMIO if CPU_BIG_ENDIAN
++	help
++	  Local CPU/platform port for the 32 MiB RTL8676 board. Experimental
++	  port-0 PCIe support is optional. No DSL, Wi-Fi, or hardware routing.
++
+ config MACH_REALTEK_RTL
+ 	bool "Realtek RTL838x/RTL839x based machines"
+ 	select MIPS_GENERIC
+@@ -1062,6 +1082,7 @@
+ source "arch/mips/mobileye/Kconfig"
+ source "arch/mips/pic32/Kconfig"
+ source "arch/mips/ralink/Kconfig"
++source "arch/mips/rtl8676/Kconfig"
+ source "arch/mips/sgi-ip27/Kconfig"
+ source "arch/mips/sibyte/Kconfig"
+ source "arch/mips/txx9/Kconfig"
+@@ -1557,6 +1578,16 @@
+ 	  specific IP core configuration), GIC, CPC, virtualisation module,
+ 	  eJTAG and PDtrace.
+ 
++config CPU_RLX5281
++	bool "Realtek RLX5281 (R3000-style exceptions and TLB)"
++	depends on SYS_HAS_CPU_RLX5281
++	select CPU_R3K_TLB
++	select CPU_HAS_SYNC
++	select CPU_SUPPORTS_32BIT_KERNEL
++	help
++	  Big-endian RLE0412 variant: 64 TLB entries, six-bit ASIDs,
++	  no FPU, no LL/SC, and custom CCTL cache operations.
++
+ config CPU_R3000
+ 	bool "R3000"
+ 	depends on SYS_HAS_CPU_R3000
+@@ -1907,6 +1938,9 @@
+ config SYS_HAS_CPU_P5600
+ 	bool
+ 
++config SYS_HAS_CPU_RLX5281
++	bool
++
+ config SYS_HAS_CPU_R3000
+ 	bool
+ 
+@@ -2163,7 +2197,7 @@
+ 
+ config CPU_GENERIC_DUMP_TLB
+ 	bool
+-	default y if !CPU_R3000
++	default y if !CPU_R3000 && !CPU_RLX5281
+ 
+ config MIPS_FP_SUPPORT
+ 	bool "Floating Point support" if EXPERT
+@@ -2467,13 +2501,13 @@
+ 
+ config MIPS_ASID_SHIFT
+ 	int
+-	default 6 if CPU_R3000
++	default 6 if CPU_R3000 || CPU_RLX5281
+ 	default 0
+ 
+ config MIPS_ASID_BITS
+ 	int
+ 	default 0 if MIPS_ASID_BITS_VARIABLE
+-	default 6 if CPU_R3000
++	default 6 if CPU_R3000 || CPU_RLX5281
+ 	default 8
+ 
+ config MIPS_ASID_BITS_VARIABLE
+--- a/arch/mips/kernel/cpu-r3k-probe.c
++++ b/arch/mips/kernel/cpu-r3k-probe.c
+@@ -88,6 +88,14 @@
+ 	c->srsets = 1;
+ 
+ 	c->processor_id = read_c0_prid();
++#ifdef CONFIG_CPU_RLX5281
++	/* Platform-selected: do not decode the emulator's 24K-like PRId. */
++	c->cputype = CPU_RLX5281;
++	__cpu_name[cpu] = "Realtek RLX5281";
++	c->options = MIPS_CPU_TLB | MIPS_CPU_3K_CACHE | MIPS_CPU_NOFPUEX;
++	c->isa_level = 0; /* MIPS I: no optional ISA-level bits. */
++	c->tlbsize = 64;
++#else
+ 	switch (c->processor_id & (PRID_COMP_MASK | PRID_IMP_MASK)) {
+ 	case PRID_COMP_LEGACY | PRID_IMP_R2000:
+ 		c->cputype = CPU_R2000;
+@@ -119,6 +127,7 @@
+ 		break;
+ 	}
+ 
++#endif
+ 	BUG_ON(!__cpu_name[cpu]);
+ 	BUG_ON(c->cputype == CPU_UNKNOWN);
+ 
+--- a/arch/mips/kernel/entry.S
++++ b/arch/mips/kernel/entry.S
+@@ -100,7 +100,7 @@
+ 	SAVE_AT
+ 	SAVE_TEMP
+ 	LONG_L	v0, PT_STATUS(sp)
+-#if defined(CONFIG_CPU_R3000)
++#if defined(CONFIG_CPU_R3000) || defined(CONFIG_CPU_RLX5281)
+ 	and	v0, ST0_IEP
+ #else
+ 	and	v0, ST0_IE
+--- a/arch/mips/kernel/genex.S
++++ b/arch/mips/kernel/genex.S
+@@ -48,6 +48,7 @@
+  * Be careful when changing this, it has to be at most 256 (as a special
+  * exception) bytes to fit into space reserved for the exception handler.
+  */
++#ifndef CONFIG_CPU_RLX5281
+ NESTED(except_vec3_r4000, 0, sp)
+ 	.set	push
+ 	.set	arch=r4000
+@@ -101,9 +102,11 @@
+ 	eret
+ 	.set	pop
+ 	END(except_vec3_r4000)
++#endif
+ 
+ 	__FINIT
+ 
++#ifndef CONFIG_CPU_RLX5281
+ 	.section .cpuidle.text,"ax"
+ 	/* Align to 32 bytes for the maximum idle interrupt region size. */
+ 	.align	5
+@@ -154,6 +157,12 @@
+ 	MTC0	k0, CP0_EPC
+ 	.set pop
+ 	.endm
++#else
++	/* RLX polls in idle; no R4K WAIT interval needs adjustment. */
++	.macro	BUILD_SKIPOVER_PROLOGUE handler
++	FEXPORT(skipover_\handler)
++	.endm
++#endif
+ 
+ 	.align	5
+ BUILD_SKIPOVER_PROLOGUE handle_int
+@@ -173,7 +182,7 @@
+ 	.set	push
+ 	.set	noat
+ 	mfc0	k0, CP0_STATUS
+-#if defined(CONFIG_CPU_R3000)
++#if defined(CONFIG_CPU_R3000) || defined(CONFIG_CPU_RLX5281)
+ 	and	k0, ST0_IEP
+ 	bnez	k0, 1f
+ 
+@@ -353,6 +362,7 @@
+ /*
+  * EJTAG debug exception handler.
+  */
++#ifndef CONFIG_CPU_RLX5281
+ NESTED(ejtag_debug_handler, PT_SIZE, sp)
+ 	.set	push
+ 	.set	noat
+@@ -418,6 +428,13 @@
+ 	deret
+ 	.set	pop
+ 	END(ejtag_debug_handler)
++#else
++/* An unexpected debug vector must fail through the normal saved-frame path. */
++LEAF(ejtag_debug_handler)
++	j	handle_reserved
++	 nop
++	END(ejtag_debug_handler)
++#endif
+ 
+ /*
+  * This buffer is reserved for the use of the EJTAG debug
+@@ -574,12 +591,20 @@
+ 	BUILD_HANDLER cpu cpu sti silent		/* #11 */
+ 	BUILD_HANDLER ov ov sti silent			/* #12 */
+ 	BUILD_HANDLER tr tr sti silent			/* #13 */
++#ifdef CONFIG_CPU_RLX5281
++	BUILD_HANDLER msa_fpe reserved sti silent		/* no MSA */
++#else
+ 	BUILD_HANDLER msa_fpe msa_fpe msa_fpe silent	/* #14 */
++#endif
+ #ifdef CONFIG_MIPS_FP_SUPPORT
+ 	BUILD_HANDLER fpe fpe fpe silent		/* #15 */
+ #endif
+ 	BUILD_HANDLER ftlb ftlb none silent		/* #16 */
++#ifdef CONFIG_CPU_RLX5281
++	BUILD_HANDLER gsexc reserved sti silent		/* no GSExc */
++#else
+ 	BUILD_HANDLER gsexc gsexc gsexc silent		/* #16 */
++#endif
+ 	BUILD_HANDLER msa msa sti silent		/* #21 */
+ 	BUILD_HANDLER mdmx mdmx sti silent		/* #22 */
+ #ifdef	CONFIG_HARDWARE_WATCHPOINTS
+@@ -655,7 +680,7 @@
+ 	get_saved_sp	/* k1 := current_thread_info */
+ 	.set	noreorder
+ 	MFC0	k0, CP0_EPC
+-#if defined(CONFIG_CPU_R3000)
++#if defined(CONFIG_CPU_R3000) || defined(CONFIG_CPU_RLX5281)
+ 	ori	k1, _THREAD_MASK
+ 	xori	k1, _THREAD_MASK
+ 	LONG_L	v1, TI_TP_VALUE(k1)
+--- a/arch/mips/kernel/head.S
++++ b/arch/mips/kernel/head.S
+@@ -78,7 +78,44 @@
+ 	 * not have a ELF loader yet.
+ 	 */
+ FEXPORT(__kernel_entry)
++#ifdef CONFIG_CPU_RLX5281
++	/* TBS boot calls the flat load address with no register ABI. ELF
++	 * loaders enter kernel_entry below and keep their separate contract.
++	 */
++	.set	push
++	.set	noreorder
++	mfc0	t0, CP0_STATUS
++	li	t1, ~0x3f
++	and	t0, t0, t1
++	mtc0	t0, CP0_STATUS
++	nop
++	nop
++	nop
++	/* Flush RLX5281 D-cache (0x200) and invalidate I-cache (0x2) after LZMA unpack. */
++	mtc0	zero, $20
++	nop
++	nop
++	li	t0, 0x200
++	mtc0	t0, $20
++	nop
++	nop
++	mtc0	zero, $20
++	nop
++	nop
++	li	t0, 0x2
++	mtc0	t0, $20
++	nop
++	nop
++	li	a0, 0x86760002
++	li	a1, 0x80001000
++	li	a2, 0x02000000
++	move	a3, zero
++	j	kernel_entry
++	 nop
++	.set	pop
++#else
+ 	j	kernel_entry
++#endif
+ #endif /* CONFIG_BOOT_RAW */
+ 
+ 	__REF
+--- a/arch/mips/kernel/idle.c
++++ b/arch/mips/kernel/idle.c
+@@ -29,6 +29,13 @@
+ void (*cpu_wait)(void);
+ EXPORT_SYMBOL(cpu_wait);
+ 
++#ifdef CONFIG_CPU_RLX5281
++/* No reviewed RLX WAIT/HALT instruction: use the generic polling idle. */
++void __init check_wait(void)
++{
++	cpu_wait = NULL;
++}
++#else
+ static void __cpuidle r3081_wait(void)
+ {
+ 	unsigned long cfg = read_c0_conf();
+@@ -234,6 +241,8 @@
+ 	}
+ }
+ 
++#endif /* !CONFIG_CPU_RLX5281 */
++
+ __cpuidle void arch_cpu_idle(void)
+ {
+ 	if (cpu_wait)
+--- a/arch/mips/kernel/Makefile
++++ b/arch/mips/kernel/Makefile
+@@ -44,6 +44,7 @@
+ 
+ sw-y				:= r4k_switch.o
+ sw-$(CONFIG_CPU_R3000)		:= r2300_switch.o
++sw-$(CONFIG_CPU_RLX5281)		:= r2300_switch.o
+ sw-$(CONFIG_CPU_CAVIUM_OCTEON)	:= octeon_switch.o
+ obj-y				+= $(sw-y)
+ 
+--- a/arch/mips/kernel/process.c
++++ b/arch/mips/kernel/process.c
+@@ -142,7 +142,7 @@
+ 		p->thread.reg17 = (unsigned long)args->fn_arg;
+ 		p->thread.reg29 = childksp;
+ 		p->thread.reg31 = (unsigned long) ret_from_kernel_thread;
+-#if defined(CONFIG_CPU_R3000)
++#if defined(CONFIG_CPU_R3000) || defined(CONFIG_CPU_RLX5281)
+ 		status = (status & ~(ST0_KUP | ST0_IEP | ST0_IEC)) |
+ 			 ((status & (ST0_KUC | ST0_IEC)) << 2);
+ #else
+--- a/arch/mips/kernel/traps.c
++++ b/arch/mips/kernel/traps.c
+@@ -649,9 +649,13 @@
+ 				     current_cpu_data.icache.linesz);
+ 		return 0;
+ 	case MIPS_HWR_CC:		/* Read count register */
++		if (!cpu_has_counter)
++			return -1;
+ 		regs->regs[rt] = read_c0_count();
+ 		return 0;
+ 	case MIPS_HWR_CCRES:		/* Count register resolution */
++		if (!cpu_has_counter)
++			return -1;
+ 		switch (current_cpu_type()) {
+ 		case CPU_20KC:
+ 		case CPU_25KF:
+@@ -671,12 +675,14 @@
+ 
+ static int simulate_rdhwr_normal(struct pt_regs *regs, unsigned int opcode)
+ {
++	/* The local RLX ABI accepts only the normal encoding, select zero. */
++	if (IS_ENABLED(CONFIG_CPU_RLX5281) && (opcode & 0x03e007c0))
++		return -1;
+ 	if ((opcode & OPCODE) == SPEC3 && (opcode & FUNC) == RDHWR) {
+ 		int rd = (opcode & RD) >> 11;
+ 		int rt = (opcode & RT) >> 16;
+ 
+-		simulate_rdhwr(regs, rd, rt);
+-		return 0;
++		return simulate_rdhwr(regs, rd, rt);
+ 	}
+ 
+ 	/* Not ours.  */
+@@ -688,8 +694,7 @@
+ 	if ((opcode & MM_POOL32A_FUNC) == MM_RDHWR) {
+ 		int rd = (opcode & MM_RS) >> 16;
+ 		int rt = (opcode & MM_RT) >> 21;
+-		simulate_rdhwr(regs, rd, rt);
+-		return 0;
++		return simulate_rdhwr(regs, rd, rt);
+ 	}
+ 
+ 	/* Not ours.  */
+@@ -698,6 +703,8 @@
+ 
+ static int simulate_sync(struct pt_regs *regs, unsigned int opcode)
+ {
++	if (IS_ENABLED(CONFIG_CPU_RLX5281) && opcode != SYNC)
++		return -1;
+ 	if ((opcode & OPCODE) == SPEC0 && (opcode & FUNC) == SYNC) {
+ 		perf_sw_event(PERF_COUNT_SW_EMULATION_FAULTS,
+ 				1, regs, 0);
+@@ -1510,6 +1517,11 @@
+ {
+ 	enum ctx_state prev_state;
+ 
++	if (!cpu_has_msa) {
++		do_reserved(regs);
++		return;
++	}
++
+ 	prev_state = exception_enter();
+ 	current->thread.trap_nr = (regs->cp0_cause >> 2) & 0x1f;
+ 	if (notify_die(DIE_MSAFP, "MSA FP exception", regs, 0,
+@@ -1594,7 +1606,7 @@
+ 	prev_state = exception_enter();
+ 	show_regs(regs);
+ 
+-	if (multi_match) {
++	if (IS_ENABLED(CONFIG_CPU_GENERIC_DUMP_TLB) && multi_match) {
+ 		dump_tlb_regs();
+ 		pr_info("\n");
+ 		dump_tlb_all();
+@@ -1615,6 +1627,11 @@
+ {
+ 	int subcode;
+ 
++	if (!cpu_has_mipsmt) {
++		do_reserved(regs);
++		return;
++	}
++
+ 	subcode = (read_vpe_c0_vpecontrol() & VPECONTROL_EXCPT)
+ 			>> VPECONTROL_EXCPT_SHIFT;
+ 	switch (subcode) {
+@@ -1836,6 +1853,10 @@
+ 	const int field = 2 * sizeof(unsigned long);
+ 	unsigned int reg_val;
+ 
++	/* R3K/RLX has no R4K ErrorEPC/CacheErr register contract. */
++	if (!cpu_has_4kex)
++		panic("Cache error on a CPU without R4K cache-error registers");
++
+ 	/* For the moment, report the problem and hang. */
+ 	printk("Cache error exception:\n");
+ 	printk("cp0_errorepc == %0*lx\n", field, read_c0_errorepc());
+@@ -1949,6 +1970,11 @@
+ 	unsigned long depc, old_epc, old_ra;
+ 	unsigned int debug;
+ 
++	if (!cpu_has_ejtag) {
++		do_reserved(regs);
++		return;
++	}
++
+ 	printk(KERN_DEBUG "SDBBP EJTAG debug exception - not handled yet, just ignored!\n");
+ 	depc = read_c0_depc();
+ 	debug = read_c0_debug();
+@@ -1997,7 +2023,8 @@
+ 	bust_spinlocks(1);
+ 	snprintf(str, 100, "CPU%d NMI taken, CP0_EPC=%lx\n",
+ 		 smp_processor_id(), regs->cp0_epc);
+-	regs->cp0_epc = read_c0_errorepc();
++	if (cpu_has_4kex)
++		regs->cp0_epc = read_c0_errorepc();
+ 	die(str, regs);
+ 	nmi_exit();
+ }
+--- a/arch/mips/kernel/watch.c
++++ b/arch/mips/kernel/watch.c
+@@ -8,6 +8,7 @@
+ 
+ #include <linux/sched.h>
+ 
++#include <asm/cpu-features.h>
+ #include <asm/processor.h>
+ #include <asm/watch.h>
+ 
+@@ -21,6 +22,9 @@
+ 	unsigned int watchhi = MIPS_WATCHHI_G |		/* Trap all ASIDs */
+ 			       MIPS_WATCHHI_IRW;	/* Clear result bits */
+ 
++	if (!cpu_has_watch)
++		return;
++
+ 	switch (current_cpu_data.watch_reg_use_cnt) {
+ 	default:
+ 		BUG();
+@@ -53,6 +57,9 @@
+ 		&current->thread.watch.mips3264;
+ 	unsigned int watchhi_mask = MIPS_WATCHHI_MASK | MIPS_WATCHHI_IRW;
+ 
++	if (!cpu_has_watch)
++		return;
++
+ 	switch (current_cpu_data.watch_reg_use_cnt) {
+ 	default:
+ 		BUG();
+@@ -86,6 +93,9 @@
+  */
+ void mips_clear_watch_registers(void)
+ {
++	if (!cpu_has_watch)
++		return;
++
+ 	switch (current_cpu_data.watch_reg_count) {
+ 	default:
+ 		BUG();
+@@ -119,7 +129,7 @@
+ {
+ 	unsigned int t;
+ 
+-	if ((c->options & MIPS_CPU_WATCH) == 0)
++	if (!cpu_has_watch || (c->options & MIPS_CPU_WATCH) == 0)
+ 		return;
+ 	/*
+ 	 * Check which of the I,R and W bits are supported, then
+--- a/arch/mips/Makefile
++++ b/arch/mips/Makefile
+@@ -145,6 +145,7 @@
+ # CPU-dependent compiler/assembler options for optimization.
+ #
+ cflags-$(CONFIG_CPU_R3000)	+= $(call cc-option,-march=r3000,-march=mips1)
++cflags-$(CONFIG_CPU_RLX5281)	+= -march=mips1 -mtune=r3000 -mno-llsc
+ cflags-$(CONFIG_CPU_R4300)	+= $(call cc-option,-march=r4300,-march=mips3) -Wa,--trap
+ cflags-$(CONFIG_CPU_R4X00)	+= $(call cc-option,-march=r4600,-march=mips3) -Wa,--trap
+ cflags-$(CONFIG_CPU_TX49XX)	+= $(call cc-option,-march=r4600,-march=mips3) -Wa,--trap
+--- a/arch/mips/mm/cache.c
++++ b/arch/mips/mm/cache.c
+@@ -203,8 +203,12 @@
+ 
+ #undef PM
+ 
++void rlx_cache_init(void);
++
+ void cpu_cache_init(void)
+ {
++	if (IS_ENABLED(CONFIG_CPU_RLX5281))
++		rlx_cache_init();
+ 	if (IS_ENABLED(CONFIG_CPU_R3000) && cpu_has_3k_cache)
+ 		r3k_cache_init();
+ 	if ((IS_ENABLED(CONFIG_CPU_R4K_CACHE_TLB) ||
+--- /dev/null
++++ b/arch/mips/mm/c-rlx.c
+@@ -0,0 +1,109 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* RLE0412 cache hooks, based on the vendor CCTL operation definitions.
++ * Whole-cache operations are deliberate in this first port. The current
++ * QEMU model does not validate physical cache or DMA coherency behaviour.
++ */
++#include <linux/init.h>
++#include <linux/irqflags.h>
++#include <asm/cacheflush.h>
++#include <asm/cpu-info.h>
++#include <asm/io.h>
++
++static void rlx_cctl(unsigned int op)
++{
++	unsigned long flags;
++
++	local_irq_save(flags);
++	asm volatile(".set push\n\t.set noreorder\n\t"
++		     "mtc0 $0, $20\n\tnop\n\tnop\n\t"
++		     "mtc0 %0, $20\n\tnop\n\tnop\n\t.set pop"
++		     : : "r" (op) : "memory");
++	local_irq_restore(flags);
++}
++
++static void rlx_all(void)
++{
++	/* Complete data writeback/invalidate before invalidating instructions. */
++	rlx_cctl(0x200);
++	rlx_cctl(0x2);
++}
++
++static void rlx_range(unsigned long start, unsigned long end)
++{
++	rlx_all();
++}
++
++static void rlx_mm(struct mm_struct *mm)
++{
++	rlx_all();
++}
++
++static void rlx_vma(struct vm_area_struct *vma, unsigned long start,
++		    unsigned long end)
++{
++	rlx_all();
++}
++
++static void rlx_page(struct vm_area_struct *vma, unsigned long addr,
++		     unsigned long pfn)
++{
++	rlx_all();
++}
++
++static void rlx_data_page(unsigned long addr)
++{
++	rlx_cctl(0x200);
++}
++
++static void rlx_vmap(unsigned long addr, int size)
++{
++	rlx_all();
++}
++
++static void rlx_dma(unsigned long addr, unsigned long size)
++{
++	BUG_ON(!size);
++	iob();
++	rlx_cctl(0x200);
++}
++
++void __init rlx_cache_init(void)
++{
++	extern void build_clear_page(void);
++	extern void build_copy_page(void);
++	struct cpuinfo_mips *c = &current_cpu_data;
++
++	c->icache.linesz = 32;
++	c->icache.ways = 1;
++	c->icache.sets = 512;
++	c->icache.waysize = 16384;
++	c->dcache.linesz = 32;
++	c->dcache.ways = 1;
++	c->dcache.sets = 256;
++	c->dcache.waysize = 8192;
++	c->dcache.flags = MIPS_CACHE_PINDEX;
++	c->scache.flags = MIPS_CACHE_NOT_PRESENT;
++	c->tcache.flags = MIPS_CACHE_NOT_PRESENT;
++
++	flush_cache_all = rlx_all;
++	__flush_cache_all = rlx_all;
++	flush_cache_mm = rlx_mm;
++	flush_cache_range = rlx_vma;
++	flush_cache_page = rlx_page;
++	flush_icache_range = rlx_range;
++	local_flush_icache_range = rlx_range;
++	__flush_icache_user_range = rlx_range;
++	__local_flush_icache_user_range = rlx_range;
++	flush_icache_all = rlx_all;
++	flush_data_cache_page = rlx_data_page;
++	__flush_kernel_vmap_range = rlx_vmap;
++	__flush_cache_vmap = rlx_all;
++	__flush_cache_vunmap = rlx_all;
++	_dma_cache_wback_inv = rlx_dma;
++	_dma_cache_wback = rlx_dma;
++	_dma_cache_inv = rlx_dma;
++	rlx_all();
++	pr_info("RLX5281 CCTL: 16 KiB I-cache, 8 KiB D-cache, 32-byte lines\n");
++	build_clear_page();
++	build_copy_page();
++}
+--- a/arch/mips/mm/init.c
++++ b/arch/mips/mm/init.c
+@@ -79,6 +79,8 @@
+ 	pte_t pte;
+ 	int tlbidx;
+ 
++	/* This helper requires paired TLB entries and a Wired register. */
++	BUG_ON(cpu_has_3kex);
+ 	BUG_ON(folio_test_dcache_dirty(page_folio(page)));
+ 
+ 	preempt_disable();
+@@ -140,6 +142,8 @@
+ 	unsigned int wired;
+ 	unsigned long flags, old_ctx;
+ 
++	BUG_ON(cpu_has_3kex);
++
+ 	local_irq_save(flags);
+ 	old_ctx = read_c0_entryhi();
+ 	wired = num_wired_entries() - 1;
+@@ -300,6 +304,9 @@
+ 	unsigned int num_configured;
+ 	struct maar_walk_info wi;
+ 
++	if (!cpu_has_maar)
++		return 0;
++
+ 	wi.num_cfg = 0;
+ 	walk_system_ram_range(0, max_pfn, &wi, maar_res_walk);
+ 
+--- a/arch/mips/mm/Makefile
++++ b/arch/mips/mm/Makefile
+@@ -35,6 +35,7 @@
+ obj-$(CONFIG_CPU_R3K_TLB)	+= tlb-r3k.o
+ obj-$(CONFIG_CPU_R4K_CACHE_TLB) += c-r4k.o cex-gen.o tlb-r4k.o
+ obj-$(CONFIG_CPU_R3000)		+= c-r3k.o
++obj-$(CONFIG_CPU_RLX5281)		+= c-rlx.o
+ obj-$(CONFIG_CPU_SB1)		+= c-r4k.o cerr-sb1.o cex-sb1.o tlb-r4k.o
+ obj-$(CONFIG_CPU_CAVIUM_OCTEON) += c-octeon.o cex-oct.o tlb-r4k.o
+ 
+--- a/arch/mips/mm/tlb-r3k.c
++++ b/arch/mips/mm/tlb-r3k.c
+@@ -60,7 +60,7 @@
+ 	printk("[tlball]");
+ #endif
+ 	local_irq_save(flags);
+-	local_flush_tlb_from(8);
++	local_flush_tlb_from(IS_ENABLED(CONFIG_CPU_RLX5281) ? 0 : 8);
+ 	local_irq_restore(flags);
+ }
+ 
+@@ -222,6 +222,9 @@
+ 	unsigned long old_ctx;
+ 	static unsigned long wired = 0;
+ 
++	/* The first port uses only direct kernel mappings, no wired entries. */
++	BUG_ON(IS_ENABLED(CONFIG_CPU_RLX5281));
++
+ 	if (wired < 8) {
+ #ifdef DEBUG_TLB
+ 		printk("[tlbwired<entry lo0 %8x, hi %8x\n>]\n",
+--- /dev/null
++++ b/arch/mips/rtl8676/ethernet.c
+@@ -0,0 +1,663 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* CPU DMA driver for the local RTL8676 switch model. No routing or Wi-Fi. */
++#include <linux/delay.h>
++#include <linux/dma-mapping.h>
++#include <linux/etherdevice.h>
++#include <linux/interrupt.h>
++#include <linux/platform_device.h>
++#include <linux/skbuff.h>
++#include <linux/timer.h>
++
++#include "rtl8676.h"
++
++#define CPU 0x18010000
++#define SW 0x1b800000
++#define RXN 32
++#define TXN 16
++#define BUF 2048
++#define OWN 1U
++#define WRAP 2U
++#define TXCMD BIT(31)
++#define RXCMD BIT(30)
++#define MBUF_2048BYTES (4U << 24)
++#define TXFD BIT(23)
++#define RX_IRQ BIT(3)
++#define TX_IRQ BIT(9)
++#define LINK_IRQ BIT(31)
++#define PINMUX 0x18000300
++#define PINMUX_ETH_LEDS (BIT(25) | BIT(24) | BIT(23) | BIT(22) | BIT(20))
++#define MACCR (SW + 0x4000)
++#define MDCIOCR (SW + 0x4004)
++#define MDCIOSR (SW + 0x4008)
++#define PCRP_BASE (SW + 0x4104)
++#define PCRP_ENABLE (BIT(0) | (3U << 1) | BIT(3)) /* EnablePHYIf | AcptMaxLen_16K | MacSwReset */
++#define SIRR (SW + 0x4204)
++#define SIRR_FULL_RST BIT(2)
++#define SIRR_TRXRDY BIT(0)
++#define SWTBL_INIT (SW + 0x4234)
++#define MSCR (SW + 0x4410)
++#define MSCR_EN_L2 BIT(0)
++#define SWTCR0 (SW + 0x4418)
++#define EN_STOP_TLU BIT(18)
++#define STOP_TLU_READY BIT(19)
++#define FFCR (SW + 0x4428)
++#define FFCR_TRAP_CPU (BIT(1) | BIT(0)) /* EnUnkUC2CPU | EnUnkMC2CPU */
++#define QNUMCR (SW + 0x4754)
++#define QNUMCR_1Q_ALL (BIT(0) | BIT(3) | BIT(6) | BIT(9) | BIT(12))
++#define PORT_STATUS_BASE (SW + 0x4128)
++#define WAN_PORT 0U /* Physical LAN4 on RTL8676S (chip 0x6333) = switch port 0 (BIT(0) = 0x01) */
++#define WAN_PORT_MASK BIT(WAN_PORT)
++#define WAN_VID 9U
++#define LAN_PORT_MASK (0x1fU & ~WAN_PORT_MASK) /* Ports 1..4 (LAN1-LAN3), excluding LAN4 */
++#define LAN_VID 8U /* Match bootloader swInit() VID=8 */
++#define PH_RX_FLAGS 0x9000U /* PKTHDR_USED | PKT_INCOMING */
++#define PH_TX_FLAGS 0x8800U /* PKTHDR_USED | PKT_OUTGOING */
++#define MB_FLAGS_INIT 0x009cU /* MBUF_USED | MBUF_EXT | MBUF_PKTHDR | MBUF_EOR */
++
++/* Real 2015 DSL-2750U front-panel GPIO LEDs (Port ABCD, active-LOW, decoded from mtd0). */
++#define PABCD_DAT     0x1800350cU
++#define LED_INETG_BIT BIT(10)
++#define LED_INETR_BIT BIT(12)
++#define LED_PWRR_BIT  BIT(16)
++#define LED_USB_BIT   BIT(20)
++#define LED_DSL_BIT   BIT(24)
++
++struct rtl_ph {
++	__be32 mbuf;
++	__be16 len;
++	__be16 ext;
++	__be32 reserved;
++	__be16 flags;
++	u8 zero;
++	u8 ports;
++	__be16 vid;
++	__be16 tag;
++} __packed;
++
++struct rtl_mb {
++	__be32 next;
++	__be32 pkthdr;
++	__be16 len;
++	__be16 flags;
++	__be32 data;
++	__be32 extbuf;
++	__be16 cluster;
++	u8 reserved[2];
++} __packed;
++
++struct rtl_eth {
++	struct net_device *dev;
++	struct net_device *wan_dev;
++	struct napi_struct napi;
++	struct timer_list poll_timer;
++	spinlock_t tx_lock;
++	bool hw_up;
++	void *rx_desc;
++	void *tx_desc;
++	void *mb_desc;
++	dma_addr_t rx_dma;
++	dma_addr_t tx_dma;
++	dma_addr_t mb_dma;
++	struct rtl_ph *rx_ph[RXN];
++	struct rtl_mb *rx_mb[RXN];
++	void *rx_buf[RXN];
++	dma_addr_t rx_ph_dma[RXN];
++	dma_addr_t rx_mb_dma[RXN];
++	dma_addr_t rx_buf_dma[RXN];
++	struct rtl_ph *tx_ph[TXN];
++	struct rtl_mb *tx_mb[TXN];
++	void *tx_buf[TXN];
++	dma_addr_t tx_ph_dma[TXN];
++	dma_addr_t tx_mb_dma[TXN];
++	dma_addr_t tx_buf_dma[TXN];
++	struct sk_buff *tx_skb[TXN];
++	unsigned rx_idx;
++	unsigned tx_prod;
++	unsigned tx_cons;
++};
++
++struct rtl_wan {
++	struct rtl_eth *e;
++};
++
++static u32 dma_kseg1(dma_addr_t addr)
++{
++	return 0xa0000000U | ((u32)addr & 0x1fffffffU);
++}
++
++static void desc_set(void *ring, unsigned index, dma_addr_t addr, bool own, bool wrap)
++{
++	u32 value = (dma_kseg1(addr) & ~3U) | (own ? OWN : 0) | (wrap ? WRAP : 0);
++	((__be32 *)ring)[index] = cpu_to_be32(value);
++}
++
++static u32 desc_get(void *ring, unsigned index)
++{
++	return be32_to_cpu(((__be32 *)ring)[index]);
++}
++
++static int alloc_block(struct device *dev, void **cpu, dma_addr_t *dma, size_t bytes)
++{
++	*cpu = dma_alloc_coherent(dev, bytes, dma, GFP_KERNEL);
++	return *cpu ? 0 : -ENOMEM;
++}
++
++static void give_rx(struct rtl_eth *e, unsigned i)
++{
++	memset(e->rx_ph[i], 0, sizeof(*e->rx_ph[i]));
++	memset(e->rx_mb[i], 0, sizeof(*e->rx_mb[i]));
++	e->rx_ph[i]->mbuf = cpu_to_be32(dma_kseg1(e->rx_mb_dma[i]));
++	e->rx_ph[i]->len = 0;
++	e->rx_ph[i]->flags = cpu_to_be16(PH_RX_FLAGS);
++	e->rx_mb[i]->next = 0;
++	e->rx_mb[i]->pkthdr = cpu_to_be32(dma_kseg1(e->rx_ph_dma[i]));
++	e->rx_mb[i]->len = 0;
++	e->rx_mb[i]->flags = cpu_to_be16(MB_FLAGS_INIT);
++	e->rx_mb[i]->data = cpu_to_be32(dma_kseg1(e->rx_buf_dma[i]));
++	e->rx_mb[i]->extbuf = cpu_to_be32(dma_kseg1(e->rx_buf_dma[i]));
++	e->rx_mb[i]->cluster = cpu_to_be16(BUF);
++	dma_wmb();
++	desc_set(e->mb_desc, i, e->rx_mb_dma[i], true, i == RXN - 1);
++	desc_set(e->rx_desc, i, e->rx_ph_dma[i], true, i == RXN - 1);
++}
++
++static void sw_wait_table(void)
++{
++	unsigned int loops = 100000;
++
++	while ((rtl_read(SW + 0x4d00) & 1U) && --loops)
++		cpu_relax();
++}
++
++static int sw_table_force_add(u32 swtaa, const u32 words[8])
++{
++	unsigned int i, loops = 100000;
++
++	/* Stop TLU on silicon (QEMU ignores SWTCR0 safely). */
++	rtl_write(SWTCR0, rtl_read(SWTCR0) | EN_STOP_TLU);
++	while (!(rtl_read(SWTCR0) & STOP_TLU_READY) && --loops)
++		cpu_relax();
++
++	sw_wait_table();
++	for (i = 0; i < 8; i++)
++		rtl_write(SW + 0x4d20 + i * 4, words[i]);
++	rtl_write(SW + 0x4d08, swtaa);
++	rtl_write(SW + 0x4d00, 9); /* ACTION_START | CMD_FORCE */
++	sw_wait_table();
++
++	rtl_write(SWTCR0, rtl_read(SWTCR0) & ~EN_STOP_TLU);
++	return (rtl_read(SW + 0x4d04) & 1U) ? -EIO : 0;
++}
++
++static void sw_mdio_wait(void)
++{
++	unsigned int loops = 10000;
++
++	while ((rtl_read(MDCIOSR) & BIT(31)) && --loops)
++		cpu_relax();
++}
++
++static u16 sw_phy_read(u32 phy, u32 reg)
++{
++	rtl_write(MDCIOCR, (phy << 24) | (reg << 16));
++	sw_mdio_wait();
++	return rtl_read(MDCIOSR) & 0xffffU;
++}
++
++static void sw_phy_write(u32 phy, u32 reg, u16 val)
++{
++	rtl_write(MDCIOCR, BIT(31) | (phy << 24) | (reg << 16) | val);
++	sw_mdio_wait();
++}
++
++static void rtl_poll_timer_cb(struct timer_list *t)
++{
++	struct rtl_eth *e = timer_container_of(e, t, poll_timer);
++
++	napi_schedule(&e->napi);
++	mod_timer(&e->poll_timer, jiffies + max_t(unsigned long, HZ / 100, 1));
++}
++
++static void program_one_netif(unsigned int idx, const u8 mac[6], u32 vid)
++{
++	u32 netif_words[8] = { 0 };
++	u32 mac47_32 = ((u32)mac[0] << 8) | mac[1];
++	u32 mac31_16 = ((u32)mac[2] << 8) | mac[3];
++	u32 mac15_0  = ((u32)mac[4] << 8) | mac[5];
++	u32 mac18_0  = ((mac31_16 << 16) | mac15_0) & 0x7ffffU;
++	u32 mac47_19 = ((mac47_32 << 13) | (mac31_16 >> 3)) & 0x1fffffffU;
++
++	netif_words[0] = (mac18_0 << 13) | (vid << 1) | 1U;
++	netif_words[1] = (1U << 29) | mac47_19;
++	netif_words[2] = ((1522U & 7U) << 29) | (7U << 26) | (1U << 5);
++	netif_words[3] = (1522U >> 3);
++	sw_table_force_add(0xbb040000U + idx * 32U, netif_words);
++}
++
++static void program_netif_vlan(const u8 lan_mac[6], const u8 wan_mac[6])
++{
++	u32 lan_vlan[8] = { (LAN_VID << 20) | (LAN_PORT_MASK << 9) | LAN_PORT_MASK, 0 };
++	u32 wan_vlan[8] = { (WAN_VID << 20) | (WAN_PORT_MASK << 9) | WAN_PORT_MASK, 0 };
++
++	/* Netif 0 -> VID=8 (LAN1-LAN3), Netif 1 -> VID=9 (LAN4 WAN). */
++	program_one_netif(0, lan_mac, LAN_VID);
++	program_one_netif(1, wan_mac, WAN_VID);
++
++	/* VLAN entry for VID=8 at slot 0 (0xbb060000) and index 8 (0xbb060100). */
++	if (sw_table_force_add(0xbb060000U, lan_vlan))
++		pr_warn("rtl8676-eth: VLAN entry 0 SWTASR=%#x\n", rtl_read(SW + 0x4d04));
++	if (sw_table_force_add(0xbb060000U + LAN_VID * 32U, lan_vlan))
++		pr_warn("rtl8676-eth: VLAN entry %u SWTASR=%#x\n", LAN_VID, rtl_read(SW + 0x4d04));
++
++	/* VLAN entry for VID=9 at slot 1 (0xbb060020) and index 9 (0xbb060120). */
++	if (sw_table_force_add(0xbb060020U, wan_vlan))
++		pr_warn("rtl8676-eth: VLAN entry 1 SWTASR=%#x\n", rtl_read(SW + 0x4d04));
++	if (sw_table_force_add(0xbb060000U + WAN_VID * 32U, wan_vlan))
++		pr_warn("rtl8676-eth: VLAN entry %u SWTASR=%#x\n", WAN_VID, rtl_read(SW + 0x4d04));
++}
++
++static void program_l2_cpu_mac(const u8 mac[6])
++{
++	u32 l2_words[8] = { 0 };
++	u32 l2_row = (mac[0] ^ mac[1] ^ mac[2] ^ mac[3] ^ mac[4] ^ mac[5]) & 0xffU;
++
++	l2_words[0] = ((u32)mac[1] << 24) | ((u32)mac[2] << 16) | ((u32)mac[3] << 8) | mac[4];
++	l2_words[1] = (1U << 25) | (3U << 19) | (1U << 18) | (1U << 17) | (7U << 8) | mac[0];
++	sw_table_force_add(0xbb000000U + ((l2_row << 2) * 32U), l2_words);
++}
++
++static int program_switch(const u8 lan_mac[6], const u8 wan_mac[6])
++{
++	unsigned int i;
++	u32 zero_words[8] = { 0 };
++	u32 chip = rtl_read(0x18000224) >> 16;
++
++	/* Match bootloader Lan_Initialize(): re-enable PCRP bit 0 before reset. */
++	for (i = 0; i <= 4; i++)
++		rtl_write(PCRP_BASE + i * 4, rtl_read(PCRP_BASE + i * 4) | 1U);
++	mdelay(1);
++
++	/* Full switch reset + table init (matches real mtd0 swCore_init). */
++	rtl_write(SIRR, rtl_read(SIRR) | SIRR_FULL_RST);
++	mdelay(50);
++	rtl_write(SIRR, rtl_read(SIRR) | SIRR_TRXRDY);
++
++	rtl_write(SWTBL_INIT, 0);
++	rtl_write(SWTBL_INIT, 0x7f);
++
++	/* Clear all 8 Netif table entries (SWTBL_INIT 0x7f excludes Netif table). */
++	for (i = 0; i < 8; i++)
++		sw_table_force_add(0xbb040000U + i * 32U, zero_words);
++
++	/* Bring switch ports 0..4 out of reset/shutdown (exact mtd0 swCore_init). */
++	for (i = 0; i <= 4; i++)
++		rtl_write(PCRP_BASE + i * 4, rtl_read(PCRP_BASE + i * 4) | (i << 26) | PCRP_ENABLE);
++
++	/* Set PVID: port 0 (LAN4) -> WAN_VID=9, all other ports (LAN1-LAN3) -> LAN_VID=8. */
++	rtl_write(SW + 0x4a00, 0); /* VCR0: disable VLAN ingress filter on all ports */
++	rtl_write(SW + 0x4a08, WAN_VID | (LAN_VID << 16));
++	rtl_write(SW + 0x4a0c, LAN_VID | (LAN_VID << 16));
++	rtl_write(SW + 0x4a10, LAN_VID | (LAN_VID << 16));
++	rtl_write(SW + 0x4a14, LAN_VID | (LAN_VID << 16));
++	/* SWTCR0: trap unknown 802.1Q tagged VIDs (EnUkVIDtoCPU = BIT(15)) to CPU without touching 0xbb060000 */
++	rtl_write(SWTCR0, rtl_read(SWTCR0) | BIT(15));
++
++	/* Enable L2 lookup engine, 1 queue per port, start TX/RX. */
++	rtl_write(MSCR, MSCR_EN_L2);
++	rtl_write(QNUMCR, QNUMCR_1Q_ALL);
++	rtl_write(SIRR, rtl_read(SIRR) | SIRR_TRXRDY);
++	/* Route all CPU queues 0..5 to RX ring 0. */
++	rtl_write(CPU + 0x30, 0);
++	rtl_write(CPU + 0x34, 0);
++	rtl_write(CPU + 0x38, 0);
++
++	/* Exact real mtd0 PHY init by chip ID (0x0562 / 0x6333 = RTL8676S). */
++	if (chip == 0x0562) {
++		sw_phy_write(0, 24, 0x0310);
++	} else if (chip == 0x6333) {
++		for (i = 0; i <= 3; i++) {
++			sw_phy_write(i, 31, 1);
++			sw_phy_write(i, 16, 0xa8dc);
++			sw_phy_write(i, 31, 0);
++		}
++	} else {
++		for (i = 0; i <= 4; i++) {
++			u16 bmcr = sw_phy_read(i, 0);
++
++			sw_phy_write(i, 0, bmcr | BIT(9));
++			sw_phy_write(i, 22, 0x5bd5);
++			sw_phy_write(i, 31, 1);
++			sw_phy_write(i, 18, 0x9004);
++			sw_phy_write(i, 19, 0x5400);
++			sw_phy_write(i, 31, 0);
++		}
++	}
++
++	/* Program static L2 entries trapping LAN and WAN MACs to CPU. */
++	program_l2_cpu_mac(lan_mac);
++	program_l2_cpu_mac(wan_mac);
++	rtl_write(FFCR, FFCR_TRAP_CPU);
++	return 0;
++}
++
++static irqreturn_t rtl_irq_handler(int irq, void *data)
++{
++	struct rtl_eth *e = data;
++	u32 status = rtl_read(CPU + 0x2c);
++
++	rtl_write(CPU + 0x2c, status);
++	rtl_write(CPU + 0x28, 0);
++	napi_schedule(&e->napi);
++	return IRQ_HANDLED;
++}
++
++static void rtl_update_link(struct rtl_eth *e)
++{
++	/* Keep carrier up on silicon (switch PHY link is handled per-port in hardware). */
++	netif_carrier_on(e->dev);
++}
++
++static int rtl_set_mac(struct net_device *dev, void *addr)
++{
++	struct sockaddr *sa = addr;
++
++	if (!is_valid_ether_addr(sa->sa_data))
++		return -EADDRNOTAVAIL;
++	eth_hw_addr_set(dev, sa->sa_data);
++	return 0;
++}
++
++static int rtl_open(struct net_device *dev)
++{
++	struct rtl_eth *e = netdev_priv(dev);
++	int irq = rtl_irq(15);
++	unsigned i;
++	int ret;
++
++	const u8 *wan_mac = e->wan_dev ? e->wan_dev->dev_addr : dev->dev_addr;
++
++	if (irq <= 0 || program_switch(dev->dev_addr, wan_mac))
++		return -ENODEV;
++	e->rx_idx = 0;
++	e->tx_prod = 0;
++	e->tx_cons = 0;
++	for (i = 0; i < RXN; i++)
++		give_rx(e, i);
++	for (i = 0; i < TXN; i++)
++		desc_set(e->tx_desc, i, e->tx_ph_dma[i], false, i == TXN - 1);
++	dma_wmb();
++	rtl_write(CPU + 4, dma_kseg1(e->rx_dma));
++	for (i = 1; i < 6; i++)
++		rtl_write(CPU + 4 + i * 4, 0);
++	rtl_write(CPU + 0x1c, dma_kseg1(e->mb_dma));
++	rtl_write(CPU + 0x20, dma_kseg1(e->tx_dma));
++	rtl_write(CPU + 0x24, 0);
++	rtl_write(CPU + 0x2c, 0xffffffff);
++	napi_enable(&e->napi);
++	rtl_write(CPU, RXCMD | TXCMD | MBUF_2048BYTES);
++	program_netif_vlan(dev->dev_addr, wan_mac);
++	rtl_write(CPU + 0x28, RX_IRQ | TX_IRQ | LINK_IRQ);
++	rtl_update_link(e);
++	ret = request_irq(irq, rtl_irq_handler, 0, dev->name, e);
++	if (ret) {
++		napi_disable(&e->napi);
++		return ret;
++	}
++	e->hw_up = true;
++	timer_setup(&e->poll_timer, rtl_poll_timer_cb, 0);
++	mod_timer(&e->poll_timer, jiffies + max_t(unsigned long, HZ / 100, 1));
++	netif_start_queue(dev);
++	if (e->wan_dev && netif_running(e->wan_dev)) {
++		netif_carrier_on(e->wan_dev);
++		netif_wake_queue(e->wan_dev);
++	}
++	/* Clean LED state: Power GREEN stays ON, turn off Power RED & debug LEDs. */
++	rtl_write(0x1800350c, rtl_read(0x1800350c) | LED_INETG_BIT | LED_INETR_BIT |
++		  LED_PWRR_BIT | LED_USB_BIT | LED_DSL_BIT);
++	return 0;
++}
++
++static int rtl_poll(struct napi_struct *napi, int budget)
++{
++	struct rtl_eth *e = container_of(napi, struct rtl_eth, napi);
++	unsigned long flags;
++	int done = 0;
++
++	spin_lock_irqsave(&e->tx_lock, flags);
++	while (e->tx_cons != e->tx_prod) {
++		unsigned i = e->tx_cons % TXN;
++		if (desc_get(e->tx_desc, i) & OWN)
++			break;
++		dev_consume_skb_any(e->tx_skb[i]);
++		e->tx_skb[i] = NULL;
++		e->tx_cons++;
++	}
++	if (e->tx_prod - e->tx_cons < TXN) {
++		if (netif_queue_stopped(e->dev))
++			netif_wake_queue(e->dev);
++		if (e->wan_dev && netif_running(e->wan_dev) && netif_queue_stopped(e->wan_dev))
++			netif_wake_queue(e->wan_dev);
++	}
++	spin_unlock_irqrestore(&e->tx_lock, flags);
++	rtl_update_link(e);
++	while (done < budget) {
++		unsigned i = e->rx_idx;
++		u32 desc = desc_get(e->rx_desc, i);
++		if (desc & OWN)
++			break;
++		{
++			unsigned len = be16_to_cpu(e->rx_ph[i]->len);
++			u8 src_port = e->rx_ph[i]->ports & 0x7U;
++			u16 rx_vid = be16_to_cpu(e->rx_ph[i]->vid) & 0xfffU;
++			bool from_wan = (src_port == WAN_PORT) || (rx_vid == WAN_VID);
++			struct net_device *rx_dev = from_wan ? e->wan_dev : e->dev;
++			struct sk_buff *skb;
++			if (len > 4 && len <= BUF && rx_dev && (!from_wan || netif_running(rx_dev))) {
++				skb = napi_alloc_skb(napi, len - 4);
++				if (skb) {
++					skb_put_data(skb, e->rx_buf[i], len - 4);
++					rx_dev->stats.rx_packets++;
++					rx_dev->stats.rx_bytes += len - 4;
++					skb->protocol = eth_type_trans(skb, rx_dev);
++					napi_gro_receive(napi, skb);
++				}
++			}
++			give_rx(e, i);
++			e->rx_idx = (i + 1) % RXN;
++			done++;
++		}
++	}
++	if (rtl_read(CPU + 0x2c) & (0x3fU << 17))
++		rtl_write(CPU + 0x2c, 0x3fU << 17);
++	if (done < budget) {
++		napi_complete_done(napi, done);
++		rtl_write(CPU + 0x28, RX_IRQ | TX_IRQ | LINK_IRQ);
++	}
++	return done;
++}
++
++static netdev_tx_t rtl_xmit_common(struct sk_buff *skb, struct net_device *dev,
++				   struct rtl_eth *e, u8 ports, u16 vid)
++{
++	unsigned long flags;
++	unsigned i;
++	struct rtl_ph *ph;
++	struct rtl_mb *mb;
++
++	spin_lock_irqsave(&e->tx_lock, flags);
++	if (!e->hw_up || skb->len + 4 > BUF) {
++		spin_unlock_irqrestore(&e->tx_lock, flags);
++		dev_kfree_skb_any(skb);
++		return NETDEV_TX_OK;
++	}
++	if (e->tx_prod - e->tx_cons >= TXN) {
++		netif_stop_queue(dev);
++		spin_unlock_irqrestore(&e->tx_lock, flags);
++		return NETDEV_TX_BUSY;
++	}
++	i = e->tx_prod % TXN;
++	ph = e->tx_ph[i];
++	mb = e->tx_mb[i];
++	{
++		unsigned int tx_len = skb->len;
++
++		skb_copy_bits(skb, 0, e->tx_buf[i], skb->len);
++		if (tx_len < 60) {
++			memset((u8 *)e->tx_buf[i] + tx_len, 0, 60 - tx_len);
++			tx_len = 60;
++		}
++		memset(ph, 0, sizeof(*ph));
++		memset(mb, 0, sizeof(*mb));
++		ph->mbuf = cpu_to_be32(dma_kseg1(e->tx_mb_dma[i]));
++		ph->len = cpu_to_be16(tx_len + 4);
++		ph->flags = cpu_to_be16(PH_TX_FLAGS);
++		ph->ports = ports;
++		ph->vid = cpu_to_be16(vid);
++		mb->pkthdr = cpu_to_be32(dma_kseg1(e->tx_ph_dma[i]));
++		mb->len = cpu_to_be16(tx_len + 4);
++		mb->flags = cpu_to_be16(MB_FLAGS_INIT);
++		mb->data = cpu_to_be32(dma_kseg1(e->tx_buf_dma[i]));
++		mb->extbuf = cpu_to_be32(dma_kseg1(e->tx_buf_dma[i]));
++		mb->cluster = cpu_to_be16(tx_len + 4);
++	}
++	dma_wmb();
++	desc_set(e->tx_desc, i, e->tx_ph_dma[i], true, i == TXN - 1);
++	e->tx_skb[i] = skb;
++	e->tx_prod++;
++	dev->stats.tx_packets++;
++	dev->stats.tx_bytes += skb->len;
++	rtl_write(CPU, RXCMD | TXCMD | MBUF_2048BYTES | TXFD);
++	spin_unlock_irqrestore(&e->tx_lock, flags);
++	return NETDEV_TX_OK;
++}
++
++static netdev_tx_t rtl_xmit(struct sk_buff *skb, struct net_device *dev)
++{
++	return rtl_xmit_common(skb, dev, netdev_priv(dev), LAN_PORT_MASK, LAN_VID);
++}
++
++static int rtl_wan_open(struct net_device *dev)
++{
++	struct rtl_wan *w = netdev_priv(dev);
++
++	if (w->e->hw_up)
++		netif_carrier_on(dev);
++	netif_start_queue(dev);
++	return 0;
++}
++
++static int rtl_wan_stop(struct net_device *dev)
++{
++	netif_stop_queue(dev);
++	netif_carrier_off(dev);
++	return 0;
++}
++
++static netdev_tx_t rtl_wan_xmit(struct sk_buff *skb, struct net_device *dev)
++{
++	struct rtl_wan *w = netdev_priv(dev);
++
++	return rtl_xmit_common(skb, dev, w->e, WAN_PORT_MASK, WAN_VID);
++}
++
++static const struct net_device_ops rtl_wan_ops = {
++	.ndo_open = rtl_wan_open,
++	.ndo_stop = rtl_wan_stop,
++	.ndo_start_xmit = rtl_wan_xmit,
++	.ndo_set_mac_address = rtl_set_mac,
++};
++
++static int rtl_stop(struct net_device *dev)
++{
++	struct rtl_eth *e = netdev_priv(dev);
++
++	e->hw_up = false;
++	if (e->wan_dev) {
++		netif_stop_queue(e->wan_dev);
++		netif_carrier_off(e->wan_dev);
++	}
++	netif_stop_queue(dev);
++	timer_delete_sync(&e->poll_timer);
++	napi_disable(&e->napi);
++	rtl_write(CPU + 0x28, 0);
++	rtl_write(CPU, 0);
++	free_irq(rtl_irq(15), e);
++	return 0;
++}
++
++static const struct net_device_ops rtl_ops = {
++	.ndo_open = rtl_open,
++	.ndo_stop = rtl_stop,
++	.ndo_start_xmit = rtl_xmit,
++	.ndo_set_mac_address = rtl_set_mac,
++};
++
++static int rtl_probe(struct platform_device *pdev)
++{
++	struct net_device *dev;
++	struct rtl_eth *e;
++	unsigned i;
++	int ret;
++
++	dev = alloc_etherdev(sizeof(*e));
++	if (!dev)
++		return -ENOMEM;
++	e = netdev_priv(dev);
++	e->dev = dev;
++	spin_lock_init(&e->tx_lock);
++	dev->netdev_ops = &rtl_ops;
++	dev->max_mtu = ETH_DATA_LEN + 8;
++	eth_hw_addr_set(dev, (u8[]){ 0x02, 0x67, 0x86, 0x00, 0x00, 0x01 });
++	netif_carrier_off(dev);
++	netif_napi_add(dev, &e->napi, rtl_poll);
++	dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(32));
++	if (alloc_block(&pdev->dev, &e->rx_desc, &e->rx_dma, RXN * 4) ||
++	    alloc_block(&pdev->dev, &e->tx_desc, &e->tx_dma, TXN * 4) ||
++	    alloc_block(&pdev->dev, &e->mb_desc, &e->mb_dma, RXN * 4))
++		return -ENOMEM;
++	for (i = 0; i < RXN; i++) {
++		if (alloc_block(&pdev->dev, (void **)&e->rx_ph[i], &e->rx_ph_dma[i], 32) ||
++		    alloc_block(&pdev->dev, (void **)&e->rx_mb[i], &e->rx_mb_dma[i], 32) ||
++		    alloc_block(&pdev->dev, &e->rx_buf[i], &e->rx_buf_dma[i], BUF))
++			return -ENOMEM;
++	}
++	for (i = 0; i < TXN; i++) {
++		if (alloc_block(&pdev->dev, (void **)&e->tx_ph[i], &e->tx_ph_dma[i], 32) ||
++		    alloc_block(&pdev->dev, (void **)&e->tx_mb[i], &e->tx_mb_dma[i], 32) ||
++		    alloc_block(&pdev->dev, &e->tx_buf[i], &e->tx_buf_dma[i], BUF))
++			return -ENOMEM;
++		desc_set(e->tx_desc, i, e->tx_ph_dma[i], false, i == TXN - 1);
++	}
++	platform_set_drvdata(pdev, e);
++	ret = register_netdev(dev);
++	if (!ret) {
++		struct net_device *wdev = alloc_netdev_mqs(sizeof(struct rtl_wan), "wan0",
++							   NET_NAME_ENUM, ether_setup, 1, 1);
++		if (wdev) {
++			struct rtl_wan *w = netdev_priv(wdev);
++			w->e = e;
++			wdev->netdev_ops = &rtl_wan_ops;
++			wdev->max_mtu = ETH_DATA_LEN + 8;
++			eth_hw_addr_set(wdev, (u8[]){ 0x90, 0x8d, 0x78, 0x89, 0xf5, 0x77 });
++			netif_carrier_off(wdev);
++			if (!register_netdev(wdev))
++				e->wan_dev = wdev;
++			else
++				free_netdev(wdev);
++		}
++		pr_info("RTL8676 Ethernet: CPU DMA driver registered (eth0=LAN1-3, wan0=LAN4)\n");
++	}
++	return ret;
++}
++
++static struct platform_driver rtl_driver = {
++	.probe = rtl_probe,
++	.driver = { .name = "rtl8676-eth" },
++};
++
++static int __init rtl_eth_init(void)
++{
++	platform_device_register_simple("rtl8676-eth", -1, NULL, 0);
++	return platform_driver_register(&rtl_driver);
++}
++device_initcall(rtl_eth_init);
+--- /dev/null
++++ b/arch/mips/rtl8676/flash.c
+@@ -0,0 +1,117 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Read-only SPI NOR driver for RTL8676S (DSL-2750U) with cmdlinepart support. */
++#include <linux/mtd/mtd.h>
++#include <linux/mtd/partitions.h>
++#include <linux/platform_device.h>
++#include <linux/slab.h>
++#include "rtl8676.h"
++
++#define SFCSR 0x18001208
++#define SFDR  0x1800120c
++#define FLASH_SIZE (8U << 20)
++#define ERASE_SIZE (64U << 10)
++#define SFCSR_SPI_RDY BIT(27)
++#define CS_ON  (BIT(30) | SFCSR_SPI_RDY)
++#define CS_OFF (BIT(31) | BIT(30) | SFCSR_SPI_RDY)
++
++static struct mtd_info rtl_mtd;
++
++/* Real physical DSL-2750U fallback partitions (overridden by bootloader cmdlinepart). */
++static const struct mtd_partition rtl_fallback_parts[] = {
++	{
++		.name = "boot",
++		.offset = 0x000000,
++		.size = 0x030000,
++		.mask_flags = MTD_WRITEABLE,
++	},
++	{
++		.name = "kernel",
++		.offset = 0x030000,
++		.size = 0x1b7900,
++		.mask_flags = MTD_WRITEABLE,
++	},
++	{
++		.name = "rootfs",
++		.offset = 0x1e7900,
++		.size = 0x4af000,
++		.mask_flags = MTD_WRITEABLE,
++	},
++	{
++		.name = "data",
++		.offset = 0x696900,
++		.size = 0x169700,
++		.mask_flags = MTD_WRITEABLE,
++	},
++};
++
++static const char * const rtl_part_probes[] = { "cmdlinepart", NULL };
++
++static void spi_wait_ready(void)
++{
++	unsigned int loops = 100000;
++
++	while (!(rtl_read(SFCSR) & SFCSR_SPI_RDY) && --loops)
++		cpu_relax();
++}
++
++static void spi_select(bool on, unsigned int len)
++{
++	spi_wait_ready();
++	rtl_write(SFCSR, (on ? CS_ON : CS_OFF) | (((len - 1) & 3) << 28));
++	spi_wait_ready();
++}
++
++static void spi_command(u8 opcode, u32 offset, unsigned int len)
++{
++	spi_select(false, 4);
++	spi_select(true, len);
++	rtl_write(SFDR, ((u32)opcode << 24) | (offset & 0xffffff));
++	spi_wait_ready();
++}
++
++static int rtl_flash_read(struct mtd_info *mtd, loff_t from, size_t len,
++			  size_t *retlen, u_char *buf)
++{
++	size_t done = 0;
++
++	if (from < 0 || from >= FLASH_SIZE || len > FLASH_SIZE - from)
++		return -EINVAL;
++	while (done < len) {
++		unsigned int chunk = min_t(unsigned int, 4, len - done);
++		u32 word;
++		unsigned int i;
++
++		if (!done || ((from + done) & 3) == 0)
++			spi_command(0x03, from + done, 4);
++		spi_select(true, chunk);
++		word = rtl_read(SFDR);
++		spi_wait_ready();
++		for (i = 0; i < chunk; i++)
++			buf[done + i] = word >> (24 - 8 * i);
++		done += chunk;
++	}
++	spi_select(false, 4);
++	*retlen = done;
++	return 0;
++}
++
++static int __init rtl_flash_init(void)
++{
++	rtl_mtd.name = "rtl8676_spiflash";
++	rtl_mtd.type = MTD_NORFLASH;
++	/* Read-only during bring-up so Linux cannot accidentally modify flash. */
++	rtl_mtd.flags = MTD_CAP_ROM | MTD_NO_ERASE;
++	rtl_mtd.size = FLASH_SIZE;
++	rtl_mtd.erasesize = ERASE_SIZE;
++	rtl_mtd.writesize = 1;
++	rtl_mtd._read = rtl_flash_read;
++	rtl_mtd.owner = THIS_MODULE;
++	if (mtd_device_parse_register(&rtl_mtd, rtl_part_probes, NULL,
++				      rtl_fallback_parts,
++				      ARRAY_SIZE(rtl_fallback_parts)))
++		return -ENODEV;
++	pr_info("RTL8676 flash: rtl8676_spiflash RO SPI NOR, 8 MiB, 64 KiB erase\n");
++	return 0;
++}
++/* Run after device_initcall so cmdlinepart parser is registered first. */
++late_initcall(rtl_flash_init);
+--- /dev/null
++++ b/arch/mips/rtl8676/irq.c
+@@ -0,0 +1,108 @@
++// SPDX-License-Identifier: GPL-2.0-only
++#include <linux/init.h>
++#include <linux/interrupt.h>
++#include <linux/irq.h>
++#include <linux/irqchip/chained_irq.h>
++#include <linux/irqdomain.h>
++#include <asm/irq_cpu.h>
++#include <asm/mipsregs.h>
++#include "rtl8676.h"
++
++static struct irq_domain *rtl_domain;
++static DEFINE_RAW_SPINLOCK(rtl_irq_lock);
++
++static void rtl_mask(struct irq_data *d)
++{
++	unsigned long flags;
++	raw_spin_lock_irqsave(&rtl_irq_lock, flags);
++	rtl_write(RTL_GIMR, rtl_read(RTL_GIMR) & ~BIT(d->hwirq));
++	raw_spin_unlock_irqrestore(&rtl_irq_lock, flags);
++}
++
++static void rtl_unmask(struct irq_data *d)
++{
++	unsigned long flags;
++	raw_spin_lock_irqsave(&rtl_irq_lock, flags);
++	rtl_write(RTL_GIMR, rtl_read(RTL_GIMR) | BIT(d->hwirq));
++	raw_spin_unlock_irqrestore(&rtl_irq_lock, flags);
++}
++
++static struct irq_chip rtl_chip = {
++	.name = "rtl8676",
++	.irq_mask = rtl_mask,
++	.irq_unmask = rtl_unmask,
++};
++
++static int rtl_map(struct irq_domain *domain, unsigned int irq,
++		   irq_hw_number_t hwirq)
++{
++	/* Only sources with implemented devices and reviewed routing. */
++	if (hwirq != 8 && hwirq != 10 && hwirq != 12 && hwirq != 13 &&
++	    hwirq != 15 && !(IS_ENABLED(CONFIG_RTL8676_PCIE) && hwirq == 14))
++		return -EINVAL;
++	irq_set_chip_and_handler(irq, &rtl_chip, handle_level_irq);
++	return 0;
++}
++
++static const struct irq_domain_ops rtl_domain_ops = {
++	.map = rtl_map,
++	.xlate = irq_domain_xlate_onecell,
++};
++
++unsigned int rtl_irq(unsigned int source)
++{
++	return irq_create_mapping(rtl_domain, source);
++}
++
++static void rtl_cascade(struct irq_desc *desc)
++{
++	struct irq_chip *chip = irq_desc_get_chip(desc);
++	unsigned int mask = (unsigned long)irq_desc_get_handler_data(desc);
++	unsigned int pending, source;
++
++	chained_irq_enter(chip, desc);
++	pending = rtl_read(RTL_GISR) & rtl_read(RTL_GIMR) & mask;
++	while (pending) {
++		source = __ffs(pending);
++		pending &= ~BIT(source);
++		generic_handle_domain_irq(rtl_domain, source);
++	}
++	chained_irq_exit(chip, desc);
++}
++
++void __init arch_init_irq(void)
++{
++	rtl_write(RTL_GIMR, 0);
++	rtl_write(RTL_TCIR, RTL_TC0_PENDING);
++	clear_c0_status(ST0_IM);
++	mips_cpu_irq_init();
++	rtl_domain = irq_domain_create_linear(NULL, 32, &rtl_domain_ops, NULL);
++	if (!rtl_domain)
++		panic("RTL8676: no IRQ domain");
++	/* Original RTL8676 routing: timer0 -> 7, UART1/USB_H -> 2, UART0 -> 3. */
++	/* IRR0 covers sources 0..7; timer/USB_H/UART/PCIe/switch are in IRR1. */
++	rtl_write(RTL_IRR0, 0);
++	rtl_write(RTL_IRR1, (2 << 20) | (3 << 16) | (2 << 8) | (7 << 0) |
++		  (6U << 28) | (IS_ENABLED(CONFIG_RTL8676_PCIE) ? 5U << 24 : 0));
++	irq_set_chained_handler_and_data(MIPS_CPU_IRQ_BASE + 2, rtl_cascade,
++					(void *)(unsigned long)(BIT(13) | BIT(10)));
++	irq_set_chained_handler_and_data(MIPS_CPU_IRQ_BASE + 3, rtl_cascade,
++					(void *)(unsigned long)BIT(12));
++	if (IS_ENABLED(CONFIG_RTL8676_PCIE))
++		irq_set_chained_handler_and_data(MIPS_CPU_IRQ_BASE + 5, rtl_cascade,
++						(void *)(unsigned long)BIT(14));
++	irq_set_chained_handler_and_data(MIPS_CPU_IRQ_BASE + 6, rtl_cascade,
++					(void *)(unsigned long)BIT(15));
++	irq_set_chained_handler_and_data(MIPS_CPU_IRQ_BASE + 7, rtl_cascade,
++					(void *)(unsigned long)BIT(8));
++}
++
++asmlinkage void plat_irq_dispatch(void)
++{
++	unsigned int pending = read_c0_cause() & read_c0_status() & ST0_IM;
++
++	if (pending)
++		do_IRQ(MIPS_CPU_IRQ_BASE + fls(pending) - 1 - 8);
++	else
++		spurious_interrupt();
++}
+--- /dev/null
++++ b/arch/mips/rtl8676/Kconfig
+@@ -0,0 +1,20 @@
++# SPDX-License-Identifier: GPL-2.0-only
++config RTL8676_PCIE
++	bool "Experimental RTL8676 port-0 PCIe host"
++	depends on MACH_RTL8676 && PCI
++	select SWAP_IO_SPACE
++	default n
++	help
++	  Source-backed port-0 reset and direct function-0 configuration access.
++	  Uses GPIO H2 and the RTL8676 35.328/40 MHz PHY tables. Board wiring,
++	  byte order, timing, and the physical endpoint remain unverified.
++	  No port 1, downstream bridges, MSI, hotplug, or radio model support.
++
++config RTL8676_PCIE_TEST
++	bool "RTL8676 non-radio PCI host fixture test"
++	depends on RTL8676_PCIE
++	default n
++	help
++	  Test generic PCI mapping, little-endian BAR access, IRQ delivery, and
++	  coherent DMA with the explicit QEMU pci-testdev host-test fixture.
++	  Not a radio driver and not enabled in the standard kernel.
+--- /dev/null
++++ b/arch/mips/rtl8676/Makefile
+@@ -0,0 +1,4 @@
++# SPDX-License-Identifier: GPL-2.0-only
++obj-y += setup.o irq.o time.o memory-audit.o ethernet.o flash.o usb.o
++obj-$(CONFIG_RTL8676_PCIE) += pcie.o
++obj-$(CONFIG_RTL8676_PCIE_TEST) += pcie-test.o
+--- /dev/null
++++ b/arch/mips/rtl8676/memory-audit.c
+@@ -0,0 +1,66 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Local UP audit: sample after every page allocation, including bulk and
++ * contiguous paths through prep_new_page(). The bound includes all physical
++ * RAM not counted free: reservations, kernel, slabs, page tables and users.
++ * This is not a MemAvailable sample and does not subtract reclaimable caches.
++ */
++#include <linux/init.h>
++#include <linux/mm.h>
++#include <linux/proc_fs.h>
++#include <linux/seq_file.h>
++#include <linux/vmstat.h>
++#include <asm/irqflags.h>
++#include <asm/mach-rtl8676/memory-audit.h>
++
++static bool armed;
++static unsigned long minimum_free, samples, initial_free;
++
++void rtl_memory_sample(void)
++{
++	unsigned long flags, pages;
++
++	local_irq_save(flags);
++	if (armed) {
++		pages = global_zone_page_state(NR_FREE_PAGES);
++		if (pages < minimum_free)
++			minimum_free = pages;
++		samples++;
++	}
++	local_irq_restore(flags);
++}
++
++void __init rtl_memory_audit_start(void)
++{
++	/* UP has no remote per-CPU vmstat differences. The current target has
++	 * no hotplug, deferred page init, CMA or untracked device allocations.
++	 */
++	BUILD_BUG_ON(IS_ENABLED(CONFIG_SMP));
++	BUILD_BUG_ON(IS_ENABLED(CONFIG_MEMORY_HOTPLUG));
++	BUILD_BUG_ON(IS_ENABLED(CONFIG_DEFERRED_STRUCT_PAGE_INIT));
++	initial_free = minimum_free = global_zone_page_state(NR_FREE_PAGES);
++	armed = true;
++}
++
++static int memory_show(struct seq_file *m, void *v)
++{
++	unsigned long flags, low, count;
++
++	rtl_memory_sample();
++	local_irq_save(flags);
++	low = minimum_free;
++	count = samples;
++	local_irq_restore(flags);
++	seq_puts(m, "PI_RTL_MEMORY_AUDIT_OK\n");
++	seq_printf(m, "physical_bytes 33554432\npage_bytes %lu\n", PAGE_SIZE);
++	seq_printf(m, "initial_free_pages %lu\nminimum_free_pages %lu\n", initial_free, low);
++	seq_printf(m, "resident_bound_bytes %lu\nallocation_samples %lu\n",
++		33554432UL - (low << PAGE_SHIFT), count);
++	seq_puts(m, "scope buddy-start through this read; includes initramfs and tested workloads\n");
++	return 0;
++}
++
++static int __init memory_proc_init(void)
++{
++	return proc_create_single("rtl_memory_peak", 0444, NULL, memory_show) ? 0 : -ENOMEM;
++}
++late_initcall(memory_proc_init);
+--- /dev/null
++++ b/arch/mips/rtl8676/pcie.c
+@@ -0,0 +1,223 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Experimental RTL8676 port-0 host. Reference: vendor bspchip.h,
++ * rtl8676_gpio.c:PCIE_reset_pin(), rtl8192cd_osdep.c CONFIG_RTL8676 branch.
++ * No hardware identity or calibration is supplied by this driver.
++ */
++#include <linux/delay.h>
++#include <linux/init.h>
++#include <linux/pci.h>
++#include <asm/pci.h>
++#include "rtl8676.h"
++
++#define HOST_CFG 0x18b00000
++#define ENDPOINT_CFG 0x18b10000
++#define PHY_MDIO 0x18b01000
++#define PHY_POWER 0x18b01008
++#define LINK_STATE (HOST_CFG + 0x728)
++#define IP_SEL 0x1800030c
++#define PCI_MISC 0x18000400
++#define PINSR 0x18000308
++#define PABCD_CNR  0x18003500
++#define PABCD_DIR  0x18003508
++#define PABCD_DATA 0x1800350c
++#define PB3 BIT(11)
++#define GPIO_CNR 0x1800351c
++#define GPIO_DIR 0x18003524
++#define GPIO_DATA 0x18003528
++#define H2 BIT(26)
++
++static bool link_up(void)
++{
++	return (rtl_read(LINK_STATE) & 31) == 0x11;
++}
++
++static bool config_valid(int where, int size)
++{
++	return (size == 1 || size == 2 || size == 4) && where >= 0 &&
++		where <= 4096 - size && !(where & (size - 1));
++}
++
++static int config_read(struct pci_bus *bus, unsigned int devfn,
++		       int where, int size, u32 *value)
++{
++	*value = ~0U;
++	if (!config_valid(where, size))
++		return PCIBIOS_BAD_REGISTER_NUMBER;
++	/* This board path supports one directly attached function, not bridges. */
++	if (bus->parent || devfn || !link_up())
++		return PCIBIOS_DEVICE_NOT_FOUND;
++	/* Match the vendor's size-qualified raw endpoint accessors. The
++	 * config window is distinct from little-endian endpoint BAR MMIO.
++	 * Its physical lane behavior still needs device measurements.
++	 */
++	void __iomem *reg = (void __iomem *)CKSEG1ADDR(ENDPOINT_CFG + where);
++	if (size == 1)
++		*value = __raw_readb(reg);
++	else if (size == 2)
++		*value = __raw_readw(reg);
++	else
++		*value = __raw_readl(reg);
++	return PCIBIOS_SUCCESSFUL;
++}
++
++static int config_write(struct pci_bus *bus, unsigned int devfn,
++			int where, int size, u32 value)
++{
++	void __iomem *reg;
++
++	if (!config_valid(where, size))
++		return PCIBIOS_BAD_REGISTER_NUMBER;
++	if (bus->parent || devfn || !link_up())
++		return PCIBIOS_DEVICE_NOT_FOUND;
++	reg = (void __iomem *)CKSEG1ADDR(ENDPOINT_CFG + where);
++	/* Preserve byte enables: no dword RMW across command/status W1C bits. */
++	if (size == 1)
++		__raw_writeb(value, reg);
++	else if (size == 2)
++		__raw_writew(value, reg);
++	else
++		__raw_writel(value, reg);
++	/* Drain the posted config write with a non-destructive read. */
++	if (size == 1)
++		__raw_readb(reg);
++	else if (size == 2)
++		__raw_readw(reg);
++	else
++		__raw_readl(reg);
++	return PCIBIOS_SUCCESSFUL;
++}
++
++static struct pci_ops ops = { .read = config_read, .write = config_write };
++static struct resource io = {
++	.name = "RTL8676 PCIe port0 IO", .flags = IORESOURCE_IO,
++	.start = 0x18c00000, .end = 0x18dfffff,
++};
++static struct resource mem = {
++	.name = "RTL8676 PCIe port0 MEM", .flags = IORESOURCE_MEM,
++	.start = 0x19000000, .end = 0x19ffffff,
++};
++static struct pci_controller host = {
++	.pci_ops = &ops, .io_resource = &io, .mem_resource = &mem,
++	.io_map_base = CKSEG1ADDR(0),
++};
++
++int pcibios_map_irq(const struct pci_dev *dev, u8 slot, u8 pin)
++{
++	if (dev->bus->parent || dev->devfn || pin < 1 || pin > 4)
++		return 0;
++	return rtl_irq(14);
++}
++
++int pcibios_plat_dev_init(struct pci_dev *dev)
++{
++	return 0;
++}
++
++/* Exact register order and both RTL8676 clock rows from vendor ePHY.
++ * 6166 and RTL8196 tuning values are deliberately not reused.
++ */
++struct phy_setting { u8 reg; u16 value; };
++static const struct phy_setting phy[] __initconst = {
++	{1, 0x0003}, {2, 0x2d18}, {3, 0x4d09}, {4, 0x5c3f},
++	{0, 0x1046}, {6, 0x9048}, {5, 0x2213}, {7, 0x31ff},
++	{8, 0x18d7}, {9, 0x539c}, {0xa, 0x00e8}, {0xb, 0x0711},
++	{0xc, 0x0828}, {0xd, 0x17a6}, {0xe, 0x98c5}, {0xf, 0x0f0f},
++	{0x10, 0x000c}, {0x11, 0x3c00}, {0x12, 0xfc00}, {0x13, 0x0c81},
++	{0x14, 0xde01}, {0x19, 0xfce0}, {0x1a, 0x7c00}, {0x1b, 0xfc00},
++	{0x1c, 0xfc00}, {0x1d, 0xa0eb}, {0x1e, 0xc280}, {0x1f, 0x0600},
++};
++
++static const struct phy_setting phy_6333[] __initconst = {
++	{0x01, 0x0002}, {0x02, 0x4300}, {0x03, 0x0400}, {0x04, 0x4644},
++	{0x00, 0x0000}, {0x06, 0x30c0}, {0x05, 0x8101}, {0x07, 0x7440},
++	{0x08, 0x901c}, {0x09, 0x0c9c}, {0x0a, 0x4037}, {0x0b, 0x2bb0},
++	{0x0c, 0x8649}, {0x0d, 0x130d}, {0x0e, 0x0000}, {0x0f, 0x0026},
++};
++
++static const struct phy_setting phy_0562[] __initconst = {
++	{0x01, 0x06a3}, {0x02, 0x4300}, {0x03, 0x0400}, {0x04, 0xd546},
++	{0x00, 0x0000}, {0x06, 0xb880}, {0x05, 0x8101}, {0x07, 0x7c40},
++	{0x08, 0x901c}, {0x09, 0x0c9c}, {0x0a, 0x4037}, {0x0b, 0x03b0},
++	{0x0c, 0x0261},
++};
++
++static int __init rtl_pcie_init(void)
++{
++	bool clock40 = rtl_read(PINSR) & BIT(23);
++	u32 chip = rtl_read(0x18000224) >> 16;
++	bool is_8676s = (chip == 0x6333 || chip == 0x0562);
++	unsigned long rst_cnr = is_8676s ? PABCD_CNR : GPIO_CNR;
++	unsigned long rst_dir = is_8676s ? PABCD_DIR : GPIO_DIR;
++	unsigned long rst_dat = is_8676s ? PABCD_DATA : GPIO_DATA;
++	u32 rst_bit = is_8676s ? PB3 : H2;
++	const struct phy_setting *tbl;
++	unsigned int i, n, irq;
++
++	irq = rtl_irq(14);
++	if (!irq)
++		return -EINVAL;
++	rtl_write(rst_cnr, rtl_read(rst_cnr) & ~rst_bit);
++	rtl_write(rst_dat, rtl_read(rst_dat) & ~rst_bit);
++	rtl_write(rst_dir, rtl_read(rst_dir) | rst_bit);
++	mdelay(10);
++	rtl_write(IP_SEL, rtl_read(IP_SEL) & ~BIT(9));
++	rtl_write(IP_SEL, rtl_read(IP_SEL) | BIT(9));
++	if (is_8676s) {
++		rtl_write(PCI_MISC, rtl_read(PCI_MISC) & ~BIT(20));
++		mdelay(2);
++		rtl_write(PCI_MISC, rtl_read(PCI_MISC) | BIT(20));
++	} else {
++		rtl_write(PCI_MISC, 0x1d400000);
++		rtl_write(PCI_MISC, 0x1d500000);
++	}
++	rtl_write(PHY_POWER, 1);
++	rtl_write(PHY_POWER, 0x81);
++	mdelay(100);
++	if (chip == 0x6333) {
++		tbl = phy_6333;
++		n = ARRAY_SIZE(phy_6333);
++	} else if (chip == 0x0562) {
++		tbl = phy_0562;
++		n = ARRAY_SIZE(phy_0562);
++	} else {
++		tbl = phy;
++		n = ARRAY_SIZE(phy);
++	}
++	for (i = 0; i < n; i++) {
++		u16 value = tbl[i].value;
++		if (!is_8676s && clock40) {
++			switch (tbl[i].reg) {
++			case 4: value = 0x5000; break;
++			case 0: value = 0x1047; break;
++			case 6: value = 0x9148; break;
++			case 5: value = 0x23cb; break;
++			}
++		}
++		rtl_write(PHY_MDIO, ((u32)value << 16) | (tbl[i].reg << 8) | 1);
++		mdelay(1);
++	}
++	rtl_write(rst_dat, rtl_read(rst_dat) | rst_bit);
++	rtl_write(PHY_POWER, 1);
++	rtl_write(PHY_POWER, 0x81);
++	mdelay(100);
++	rtl_write(HOST_CFG + PCI_COMMAND, 7);
++	for (i = 0; i < 100 && !link_up(); i++)
++		mdelay(10);
++	if (link_up()) {
++		u8 control = __raw_readb((void __iomem *)CKSEG1ADDR(HOST_CFG + 0x78));
++		__raw_writeb(control & ~0xe0,
++			     (void __iomem *)CKSEG1ADDR(HOST_CFG + 0x78));
++	}
++	/* Generic PCI assigns endpoint BARs after link-up. Unlike the old
++	 * private driver, no unprobed endpoint command/BAR is prewritten.
++	 */
++	/* Register even an empty bus. Config ops never access a down endpoint. */
++	set_io_port_base(CKSEG1ADDR(0));
++	ioport_resource.end = IO_SPACE_LIMIT;
++	register_pci_controller(&host);
++	pr_info("RTL8676 PCIe: chip=%04x clock=%s link=%s (state=%#x) irq=%u; direct function0 only\n",
++		chip, clock40 ? "40MHz" : "35.328MHz", link_up() ? "up" : "down",
++		rtl_read(LINK_STATE) & 31, irq);
++	return 0;
++}
++arch_initcall(rtl_pcie_init);
+--- /dev/null
++++ b/arch/mips/rtl8676/pcie-test.c
+@@ -0,0 +1,207 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Explicit QEMU PCI host fixture driver. No radio IDs, firmware, or RF.
++ * Not part of the normal kernel. Protocol: local pci-testdev host-test=on.
++ */
++#include <linux/delay.h>
++#include <linux/dma-mapping.h>
++#include <linux/interrupt.h>
++#include <linux/module.h>
++#include <linux/pci.h>
++#include <linux/slab.h>
++
++struct test_state {
++	void __iomem *regs;
++	unsigned int irq_hits;
++};
++
++static irqreturn_t test_irq(int irq, void *opaque)
++{
++	struct test_state *s = opaque;
++	if (!(readb(s->regs + 0x100) & 1))
++		return IRQ_NONE;
++	writeb(0, s->regs + 0x100);
++	s->irq_hits++;
++	return IRQ_HANDLED;
++}
++
++static int transfer(void __iomem *regs, dma_addr_t addr, u8 command)
++{
++	writel(lower_32_bits(addr), regs + 0x110);
++	writel(upper_32_bits(addr), regs + 0x114);
++	writel(64, regs + 0x118);
++	writeb(command, regs + 0x11c);
++	return readb(regs + 0x120) ? -EIO : 0;
++}
++
++static int test_probe(struct pci_dev *dev, const struct pci_device_id *id)
++{
++	struct test_state state = { };
++	void __iomem *pio = NULL;
++	u8 *buffer = NULL;
++	u8 *stream = NULL;
++	dma_addr_t dma;
++	dma_addr_t stream_dma = 0;
++	enum dma_data_direction stream_dir = DMA_NONE;
++	bool requested_irq = false;
++	int result;
++	unsigned int i;
++
++	result = pci_enable_device(dev);
++	if (result)
++		goto out;
++	result = pci_request_regions(dev, "rtl8676-host-test");
++	if (result)
++		goto disable;
++	state.regs = pci_iomap(dev, 0, 0);
++	pio = pci_iomap(dev, 1, 0);
++	result = -EIO;
++	if (!state.regs || !pio)
++		goto release;
++
++	/* Word readback alone can conceal two matching byte-order errors.
++	 * Check the independent byte lanes as well as readl/writel values.
++	 */
++	writel(0xa1b2c3d4, state.regs + 0x130);
++	if (readl(state.regs + 0x130) != 0xa1b2c3d4 ||
++	    readb(state.regs + 0x130) != 0xd4 ||
++	    readb(state.regs + 0x133) != 0xa1)
++		goto release;
++	writeb(0, pio);
++	if (readb(pio + 1) != 1)
++		goto release;
++	writeb(0xfa, pio + 131);
++	if (readb(pio + 12) != 1)
++		goto release;
++	pr_info("PI_PCIE_GUEST_MMIO_IO_OK\n");
++
++	result = request_irq(dev->irq, test_irq, IRQF_SHARED,
++			     "rtl8676-host-test", &state);
++	if (result)
++		goto release;
++	requested_irq = true;
++	writeb(1, state.regs + 0x100);
++	for (i = 0; i < 10 && !READ_ONCE(state.irq_hits); i++)
++		msleep(20);
++	result = -ETIMEDOUT;
++	if (!READ_ONCE(state.irq_hits) || readb(state.regs + 0x100))
++		goto release;
++	pr_info("PI_PCIE_GUEST_IRQ_OK: linux_irq=%u\n", dev->irq);
++
++	result = dma_set_mask_and_coherent(&dev->dev, DMA_BIT_MASK(32));
++	if (result)
++		goto release;
++	buffer = dma_alloc_coherent(&dev->dev, 64, &dma, GFP_KERNEL);
++	result = -ENOMEM;
++	if (!buffer)
++		goto release;
++	pci_set_master(dev);
++	for (i = 0; i < 64; i++)
++		buffer[i] = i ^ 0xa5;
++	wmb();
++	result = transfer(state.regs, dma, 1);
++	if (result)
++		goto release;
++	for (i = 0; i < 64; i++) {
++		if (readb(state.regs + 0x200 + i) != (i ^ 0xa5)) {
++			result = -EIO;
++			goto release;
++		}
++		writeb(i ^ 0x5a, state.regs + 0x200 + i);
++	}
++	result = transfer(state.regs, dma, 2);
++	if (result)
++		goto release;
++	rmb();
++	for (i = 0; i < 64; i++)
++		if (buffer[i] != (i ^ 0x5a)) {
++			result = -EIO;
++			goto release;
++		}
++	pr_info("PI_PCIE_GUEST_DMA_OK: coherent 64-byte bidirectional transfer\n");
++
++	/* Exercise streaming cache-maintenance paths as well as coherent DMA.
++	 * Only DMA API addresses are used. The fixture completes synchronously.
++	 * Distinct patterns prevent a skipped transfer from passing on old data.
++	 */
++	stream = kzalloc(64, GFP_KERNEL);
++	result = -ENOMEM;
++	if (!stream)
++		goto release;
++	stream_dma = dma_map_single(&dev->dev, stream, 64, DMA_TO_DEVICE);
++	if (dma_mapping_error(&dev->dev, stream_dma)) {
++		result = -EIO;
++		goto release;
++	}
++	stream_dir = DMA_TO_DEVICE;
++	dma_sync_single_for_cpu(&dev->dev, stream_dma, 64, DMA_TO_DEVICE);
++	for (i = 0; i < 64; i++)
++		stream[i] = i ^ 0x3c;
++	dma_sync_single_for_device(&dev->dev, stream_dma, 64, DMA_TO_DEVICE);
++	result = transfer(state.regs, stream_dma, 1);
++	if (result)
++		goto release;
++	for (i = 0; i < 64; i++)
++		if (readb(state.regs + 0x200 + i) != (i ^ 0x3c)) {
++			result = -EIO;
++			goto release;
++		}
++	dma_unmap_single(&dev->dev, stream_dma, 64, DMA_TO_DEVICE);
++	stream_dir = DMA_NONE;
++
++	for (i = 0; i < 64; i++) {
++		writeb(i ^ 0xc3, state.regs + 0x200 + i);
++		stream[i] = 0;
++	}
++	stream_dma = dma_map_single(&dev->dev, stream, 64, DMA_FROM_DEVICE);
++	if (dma_mapping_error(&dev->dev, stream_dma)) {
++		result = -EIO;
++		goto release;
++	}
++	stream_dir = DMA_FROM_DEVICE;
++	result = transfer(state.regs, stream_dma, 2);
++	if (result)
++		goto release;
++	dma_sync_single_for_cpu(&dev->dev, stream_dma, 64, DMA_FROM_DEVICE);
++	dma_unmap_single(&dev->dev, stream_dma, 64, DMA_FROM_DEVICE);
++	stream_dir = DMA_NONE;
++	for (i = 0; i < 64; i++)
++		if (stream[i] != (i ^ 0xc3)) {
++			result = -EIO;
++			goto release;
++		}
++	pr_info("PI_PCIE_GUEST_STREAM_DMA_OK\n");
++	result = 0;
++release:
++	if (stream_dir != DMA_NONE)
++		dma_unmap_single(&dev->dev, stream_dma, 64, stream_dir);
++	kfree(stream);
++	if (buffer) {
++		pci_clear_master(dev);
++		dma_free_coherent(&dev->dev, 64, buffer, dma);
++	}
++	if (requested_irq)
++		free_irq(dev->irq, &state);
++	if (pio)
++		pci_iounmap(dev, pio);
++	if (state.regs)
++		pci_iounmap(dev, state.regs);
++	pci_release_regions(dev);
++disable:
++	pci_disable_device(dev);
++out:
++	if (result)
++		pr_err("PI_PCIE_GUEST_TEST_FAIL: %d\n", result);
++	else
++		pr_info("PI_PCIE_GUEST_TEST_OK: explicit non-radio fixture only\n");
++	return result;
++}
++
++static const struct pci_device_id ids[] = {
++	{ PCI_DEVICE(0x1b36, 0x0005) }, /* QEMU test device, never a WLAN ID. */
++	{ }
++};
++static struct pci_driver host_test_driver = {
++	.name = "rtl8676-host-test", .id_table = ids, .probe = test_probe,
++};
++module_pci_driver(host_test_driver);
++MODULE_LICENSE("GPL");
+--- /dev/null
++++ b/arch/mips/rtl8676/Platform
+@@ -0,0 +1,3 @@
++# Local RTL8676 experiment.
++cflags-$(CONFIG_MACH_RTL8676) += -I$(srctree)/arch/mips/include/asm/mach-rtl8676
++load-$(CONFIG_MACH_RTL8676) += 0xffffffff80010000
+--- /dev/null
++++ b/arch/mips/rtl8676/rtl8676.h
+@@ -0,0 +1,34 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef __LOCAL_RTL8676_H
++#define __LOCAL_RTL8676_H
++
++#include <linux/io.h>
++#include <asm/addrspace.h>
++
++#define RTL_RAM_SIZE (32U << 20)
++#define RTL_GIMR 0x18003000
++#define RTL_GISR 0x18003004
++#define RTL_IRR0 0x18003008
++#define RTL_IRR1 0x1800300c
++#define RTL_TC0DATA 0x18003100
++#define RTL_TCCNR 0x18003110
++#define RTL_TCIR 0x18003114
++#define RTL_CDBR 0x18003118
++#define RTL_TC0_EN BIT(31)
++#define RTL_TC0_PERIODIC BIT(30)
++#define RTL_TC0_IE BIT(31)
++#define RTL_TC0_PENDING BIT(29)
++
++static inline u32 rtl_read(unsigned long pa)
++{
++	return __raw_readl((void __iomem *)CKSEG1ADDR(pa));
++}
++
++static inline void rtl_write(unsigned long pa, u32 value)
++{
++	__raw_writel(value, (void __iomem *)CKSEG1ADDR(pa));
++}
++
++extern unsigned long rtl_bus_clock;
++unsigned int rtl_irq(unsigned int source);
++#endif
+--- /dev/null
++++ b/arch/mips/rtl8676/setup.c
+@@ -0,0 +1,132 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Local RTL8676 port. Flash writes and other peripherals are not enabled. */
++#include <linux/init.h>
++#include <linux/memblock.h>
++#include <linux/platform_device.h>
++#include <linux/proc_fs.h>
++#include <linux/seq_file.h>
++#include <linux/serial_8250.h>
++#include <linux/serial_reg.h>
++#include <linux/string.h>
++#include <asm/bootinfo.h>
++#include <asm/setup.h>
++#include <asm/time.h>
++#include "rtl8676.h"
++
++unsigned long rtl_bus_clock;
++
++const char *get_system_type(void)
++{
++	return "RTL8676 / RLX5281 (local experiment)";
++}
++
++void __init prom_init(void)
++{
++	/* ELF or flat-image entry adapter; both use the bounded fixed buffer. */
++	if (((u32)fw_arg0 != 0x86760001 && (u32)fw_arg0 != 0x86760002) ||
++	    (u32)fw_arg1 != 0x80001000 ||
++	    fw_arg2 != RTL_RAM_SIZE || fw_arg3)
++		panic("RTL8676: invalid local ELF boot contract");
++	if (strnlen((char *)0x80001000, COMMAND_LINE_SIZE) == COMMAND_LINE_SIZE)
++		panic("RTL8676: unterminated command line");
++	strscpy(arcs_cmdline, (char *)0x80001000, COMMAND_LINE_SIZE);
++	pr_info("RTL8676 boot contract: %s\n", (u32)fw_arg0 == 0x86760002 ?
++		"vendor fixed-address" : "local ELF");
++	/* RLE0412/RTL8676S vendor chip_detect(): LX MHz = (SCCR.N + 2) * 10. */
++	u32 chip = rtl_read(0x18000224) >> 16;
++	if (chip != 0x0412 && chip != 0x6239 && chip != 0x0562 && chip != 0x6333)
++		pr_warn("RTL8676: unexpected chip ID %04x (continuing)\n", chip);
++	rtl_bus_clock = (((rtl_read(0x18000200) >> 8) & 31) + 2) * 10000000UL;
++}
++
++void __init prom_free_prom_memory(void)
++{
++}
++
++void __init plat_mem_setup(void)
++{
++	memblock_add(0, RTL_RAM_SIZE);
++	/* Includes vectors, command line and low-RAM boot scratch space. */
++	memblock_reserve(0, 0x10000);
++}
++
++void prom_putchar(char ch)
++{
++	while (!(__raw_readb((void __iomem *)(0xb8002100 + UART_LSR * 4)) & UART_LSR_THRE))
++		cpu_relax();
++	__raw_writeb(ch, (void __iomem *)(0xb8002100 + UART_TX * 4));
++}
++
++static u32 rtl_serial_in(struct uart_port *port, unsigned int offset)
++{
++	return __raw_readb(port->membase + (offset << port->regshift));
++}
++
++static void rtl_serial_out(struct uart_port *port, unsigned int offset, u32 val)
++{
++	__raw_writeb(val, port->membase + (offset << port->regshift));
++}
++
++/* Vendor prom_console_init programs floor(SYSCLK / (16 * baud)) - 1.
++ * Keep 8250's logical divisor separate from this hardware encoding.
++ */
++static u32 rtl_divisor_read(struct uart_8250_port *up)
++{
++	return (rtl_serial_in(&up->port, UART_DLL) |
++	       (rtl_serial_in(&up->port, UART_DLM) << 8)) + 1;
++}
++
++static void rtl_divisor_write(struct uart_8250_port *up, u32 divisor)
++{
++	if (divisor)
++		divisor--;
++	rtl_serial_out(&up->port, UART_DLL, divisor & 255);
++	rtl_serial_out(&up->port, UART_DLM, (divisor >> 8) & 255);
++}
++
++static struct plat_serial8250_port rtl_uart[] = {
++	{
++		.mapbase = 0x18002100,
++		.membase = (void __iomem *)0xb8002100,
++		.regshift = 2,
++		.iotype = UPIO_MEM,
++		.serial_in = rtl_serial_in,
++		.serial_out = rtl_serial_out,
++		.dl_read = rtl_divisor_read,
++		.dl_write = rtl_divisor_write,
++		.flags = UPF_BOOT_AUTOCONF | UPF_SKIP_TEST | UPF_FIXED_TYPE,
++		.type = PORT_16550A,
++	},
++	{ }
++};
++
++static struct platform_device rtl_serial = {
++	.name = "serial8250",
++	.id = PLAT8250_DEV_PLATFORM,
++	.dev = { .platform_data = rtl_uart },
++};
++
++static int mem_show(struct seq_file *m, void *v)
++{
++	seq_puts(m, "2000000\n");
++	return 0;
++}
++
++static int __init rtl_llconfig(void)
++{
++	proc_mkdir("llconfig", NULL);
++	proc_create_single("llconfig/phys_mem_size", 0444, NULL, mem_show);
++	return 0;
++}
++device_initcall(rtl_llconfig);
++
++static int __init rtl_devices(void)
++{
++	rtl_uart[0].uartclk = rtl_bus_clock;
++	pr_info("RTL8676 vendor clock decode: %lu Hz; UART byte registers\n", rtl_bus_clock);
++	rtl_uart[0].irq = rtl_irq(13);
++	if (!rtl_uart[0].irq)
++		return -EINVAL;
++	return platform_device_register(&rtl_serial);
++}
++arch_initcall(rtl_devices);
+--- /dev/null
++++ b/arch/mips/rtl8676/time.c
+@@ -0,0 +1,56 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Periodic-only timer0. Register values follow the vendor SCCR clock
++ * formula. QEMU still uses a fixed 100 Hz period, not this programmed rate.
++ */
++#include <linux/clockchips.h>
++#include <linux/init.h>
++#include <linux/interrupt.h>
++#include <asm/time.h>
++#include "rtl8676.h"
++
++static int rtl_timer_shutdown(struct clock_event_device *evt)
++{
++	rtl_write(RTL_TCCNR, rtl_read(RTL_TCCNR) & ~RTL_TC0_EN);
++	rtl_write(RTL_TCIR, RTL_TC0_PENDING);
++	return 0;
++}
++
++static int rtl_timer_periodic(struct clock_event_device *evt)
++{
++	BUILD_BUG_ON(HZ != 100);
++	rtl_write(RTL_TCCNR, 0);
++	rtl_write(RTL_CDBR, 1000U << 16);
++	rtl_write(RTL_TC0DATA, (rtl_bus_clock / (1000 * HZ)) << 8);
++	rtl_write(RTL_TCIR, RTL_TC0_IE | RTL_TC0_PENDING);
++	rtl_write(RTL_TCCNR, RTL_TC0_EN | RTL_TC0_PERIODIC);
++	return 0;
++}
++
++static struct clock_event_device rtl_tick = {
++	.name = "rtl8676-timer0",
++	.features = CLOCK_EVT_FEAT_PERIODIC,
++	.rating = 100,
++	.set_state_shutdown = rtl_timer_shutdown,
++	.set_state_periodic = rtl_timer_periodic,
++};
++
++static irqreturn_t rtl_timer_irq(int irq, void *data)
++{
++	if (!(rtl_read(RTL_TCIR) & RTL_TC0_PENDING))
++		return IRQ_NONE;
++	rtl_write(RTL_TCIR, RTL_TC0_IE | RTL_TC0_PENDING);
++	rtl_tick.event_handler(&rtl_tick);
++	return IRQ_HANDLED;
++}
++
++void __init plat_time_init(void)
++{
++	unsigned int irq = rtl_irq(8);
++
++	if (!irq || request_irq(irq, rtl_timer_irq, IRQF_TIMER,
++			       "rtl8676-timer0", &rtl_tick))
++		panic("RTL8676: timer IRQ unavailable");
++	rtl_tick.irq = irq;
++	rtl_tick.cpumask = cpumask_of(0);
++	clockevents_register_device(&rtl_tick);
++}
+--- /dev/null
++++ b/arch/mips/rtl8676/usb.c
+@@ -0,0 +1,179 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* RTL8676S USB 2.0 host (OHCI + EHCI) platform initialization.
++ * Reference: vendor arch/rlx/bsp/bspchip.h, arch/rlx/bsp/rtl_usb_phy.c,
++ * drivers/usb/core/usb.c (usb_enable_IP), drivers/usb/host/ehci-rtl8676.c.
++ */
++#include <linux/delay.h>
++#include <linux/dma-mapping.h>
++#include <linux/init.h>
++#include <linux/platform_device.h>
++#include <linux/usb/ehci_pdriver.h>
++#include <linux/usb/ohci_pdriver.h>
++#include "rtl8676.h"
++
++#define BSP_MISC_CR_BASE		0x18000300
++#define BSP_MISC_PINSR			(BSP_MISC_CR_BASE + 0x08)
++#define BSP_CLKSEL			BIT(23)
++#define BSP_IP_SEL			(BSP_MISC_CR_BASE + 0x0c)
++#define BSP_EN_USB_PHY0			BIT(7)
++#define BSP_EN_USB_PHY1			BIT(6)
++#define BSP_EN_USB_HOST			BIT(5)
++#define BSP_EN_USB_OTG			BIT(4)
++#define BSP_USB_PHY_CTRL		(BSP_MISC_CR_BASE + 0x18)
++#define BSP_USB_UTMI_RESET0		BIT(28)
++#define BSP_USB_UTMI_RESET1		BIT(12)
++#define BSP_USB_PHY_CTRL2		(BSP_MISC_CR_BASE + 0x1c)
++#define BSP_USB_HOST_PGBNDRY_DISABLE	BIT(23)
++
++#define RTL_OHCI_BASE			0x18020000
++#define RTL_OHCI_SIZE			0x00001000
++#define RTL_EHCI_BASE			0x18021000
++#define RTL_EHCI_SIZE			0x0000f000
++#define RTL_EHCI_INSNREG01		(RTL_EHCI_BASE + 0x94)
++#define RTL_EHCI_UTMI_CTRL		(RTL_EHCI_BASE + 0xa4)
++
++static void __init ehci_phy_write(u8 port, u8 reg, u8 val)
++{
++	u32 tmp = rtl_read(BSP_USB_PHY_CTRL) & 0xff00ff00U;
++	u32 ctl = (port == 0) ? 0x00300000U : 0x00500000U;
++	u32 stb = (port == 0) ? 0x00200000U : 0x00400000U;
++
++	if (port == 0)
++		rtl_write(BSP_USB_PHY_CTRL, tmp | val);
++	else
++		rtl_write(BSP_USB_PHY_CTRL, tmp | ((u32)val << 16));
++	udelay(10);
++
++	rtl_write(RTL_EHCI_UTMI_CTRL, ((u32)(reg & 0x0f) << 16) | ctl);
++	udelay(10);
++	rtl_write(RTL_EHCI_UTMI_CTRL, ((u32)(reg & 0x0f) << 16) | stb);
++	udelay(10);
++	rtl_write(RTL_EHCI_UTMI_CTRL, ((u32)(reg & 0x0f) << 16) | ctl);
++	udelay(10);
++	rtl_write(RTL_EHCI_UTMI_CTRL, ((u32)(reg & 0xf0) << 12) | ctl);
++	udelay(10);
++	rtl_write(RTL_EHCI_UTMI_CTRL, ((u32)(reg & 0xf0) << 12) | stb);
++	udelay(10);
++	rtl_write(RTL_EHCI_UTMI_CTRL, ((u32)(reg & 0xf0) << 12) | ctl);
++	udelay(10);
++}
++
++static void __init rtl_usb_phy_init(void)
++{
++	u32 ipsel, phy_ctrl2;
++	u8 f5_val;
++
++	/* Enable USB Host + PHY0 + PHY1, disable OTG, disable page boundary check. */
++	ipsel = rtl_read(BSP_IP_SEL);
++	ipsel &= ~BSP_EN_USB_OTG;
++	ipsel |= BSP_EN_USB_PHY0 | BSP_EN_USB_PHY1 | BSP_EN_USB_HOST;
++	rtl_write(BSP_IP_SEL, ipsel);
++
++	phy_ctrl2 = rtl_read(BSP_USB_PHY_CTRL2);
++	rtl_write(BSP_USB_PHY_CTRL2, phy_ctrl2 | BSP_USB_HOST_PGBNDRY_DISABLE);
++
++	/* Release UTMI resets if asserted. */
++	rtl_write(BSP_USB_PHY_CTRL,
++		  rtl_read(BSP_USB_PHY_CTRL) & ~(BSP_USB_UTMI_RESET0 | BSP_USB_UTMI_RESET1));
++	udelay(50);
++
++	/* Vendor set_usbphy() for RTL8676 / RLE0412. */
++	rtl_write(RTL_EHCI_INSNREG01, 0x80008000U);
++	f5_val = (rtl_read(BSP_MISC_PINSR) & BSP_CLKSEL) ? 0xc1 : 0xd1;
++
++	ehci_phy_write(0, 0xe2, 0x99);
++	ehci_phy_write(0, 0xe5, 0x9d);
++	ehci_phy_write(0, 0xf5, f5_val);
++
++	ehci_phy_write(1, 0xe2, 0x99);
++	ehci_phy_write(1, 0xe5, 0x9d);
++	ehci_phy_write(1, 0xf5, f5_val);
++}
++
++static u64 rtl_usb_dmamask = DMA_BIT_MASK(32);
++
++static struct usb_ohci_pdata rtl_ohci_pdata = {
++	.big_endian_mmio = 0,
++	.big_endian_desc = 0,
++};
++
++static struct usb_ehci_pdata rtl_ehci_pdata = {
++	.big_endian_mmio = 0,
++	.big_endian_desc = 0,
++};
++
++static struct resource rtl_ohci_resources[] = {
++	{
++		.start = RTL_OHCI_BASE,
++		.end   = RTL_OHCI_BASE + RTL_OHCI_SIZE - 1,
++		.flags = IORESOURCE_MEM,
++	},
++	{
++		.flags = IORESOURCE_IRQ,
++	},
++};
++
++static struct resource rtl_ehci_resources[] = {
++	{
++		.start = RTL_EHCI_BASE,
++		.end   = RTL_EHCI_BASE + RTL_EHCI_SIZE - 1,
++		.flags = IORESOURCE_MEM,
++	},
++	{
++		.flags = IORESOURCE_IRQ,
++	},
++};
++
++static struct platform_device rtl_ohci_dev = {
++	.name = "ohci-platform",
++	.id = 0,
++	.dev = {
++		.dma_mask = &rtl_usb_dmamask,
++		.coherent_dma_mask = DMA_BIT_MASK(32),
++		.platform_data = &rtl_ohci_pdata,
++	},
++	.num_resources = ARRAY_SIZE(rtl_ohci_resources),
++	.resource = rtl_ohci_resources,
++};
++
++static struct platform_device rtl_ehci_dev = {
++	.name = "ehci-platform",
++	.id = 0,
++	.dev = {
++		.dma_mask = &rtl_usb_dmamask,
++		.coherent_dma_mask = DMA_BIT_MASK(32),
++		.platform_data = &rtl_ehci_pdata,
++	},
++	.num_resources = ARRAY_SIZE(rtl_ehci_resources),
++	.resource = rtl_ehci_resources,
++};
++
++static int __init rtl_usb_init(void)
++{
++	unsigned int irq = rtl_irq(10);
++	int ret;
++
++	if (!irq)
++		return -EINVAL;
++
++	rtl_usb_phy_init();
++
++	rtl_ohci_resources[1].start = irq;
++	rtl_ohci_resources[1].end   = irq;
++	rtl_ehci_resources[1].start = irq;
++	rtl_ehci_resources[1].end   = irq;
++
++	ret = platform_device_register(&rtl_ehci_dev);
++	if (ret)
++		return ret;
++	ret = platform_device_register(&rtl_ohci_dev);
++	if (ret) {
++		platform_device_unregister(&rtl_ehci_dev);
++		return ret;
++	}
++
++	pr_info("RTL8676 USB: EHCI (0x%08x) + OHCI (0x%08x) registered on irq %u\n",
++		RTL_EHCI_BASE, RTL_OHCI_BASE, irq);
++	return 0;
++}
++arch_initcall(rtl_usb_init);

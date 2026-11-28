@@ -1,0 +1,23 @@
+#!/bin/sh
+. /usr/lib/webui.sh
+require_form 1024
+
+IFS=: read -r username salt digest < /etc/webui.passwd ||
+    reply '500 Internal Server Error' 'Login is unavailable.'
+password=$(dd bs=1 count="$CONTENT_LENGTH" status=none |
+    awk -v expected="$CONTENT_LENGTH" -v user="$username" \
+        -f /usr/lib/router-url.awk -f /usr/lib/webui-login.awk) ||
+    reply '401 Unauthorized' 'Invalid username or password.'
+computed=$(printf '%s%s' "$salt" "$password" | sha256sum)
+[ "${computed%% *}" = "$digest" ] ||
+    reply '401 Unauthorized' 'Invalid username or password.'
+
+token=$(dd if=/dev/urandom bs=16 count=1 iflag=fullblock status=none |
+    hexdump -v -e '1/1 "%02x"')
+[ "${#token}" = 32 ] && (set -C; : > "$sessions/$token") ||
+    reply '500 Internal Server Error' 'Could not start a session.'
+if session_id; then
+    rm -f "$sessions/$sid"
+fi
+headers '200 OK'
+printf 'Set-Cookie: sid=%s; Path=/; HttpOnly; SameSite=Strict\r\n\r\nSigned in.\n' "$token"

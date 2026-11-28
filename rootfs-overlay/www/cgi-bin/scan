@@ -1,0 +1,21 @@
+#!/bin/sh
+. /usr/lib/webui.sh
+require_session
+require_post
+[ "$HTTP_X_ROUTER_REQUEST" = scan ] ||
+    reply '403 Forbidden' 'Use the router Wi-Fi scan button.'
+case "$QUERY_STRING" in
+    band=2g) band=2g ;;
+    ''|band=5g) band=5g ;;
+    *) reply '400 Bad Request' 'Invalid scan band.' ;;
+esac
+
+lock_queue scan
+submit_request scan "$band"
+case "$result" in
+    0) headers '200 OK' ;;
+    3) reply '409 Conflict' 'A configuration change or scan is in progress.' ;;
+    *) headers '503 Service Unavailable' ;;
+esac
+printf '\r\n'
+tail -n +2 "$queue/scan.out"

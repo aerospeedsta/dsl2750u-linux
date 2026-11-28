@@ -1,0 +1,67 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+umask 077
+
+queue=/tmp/router-cfg
+private=/tmp/router-private
+
+apply_config() {
+    /usr/sbin/router-apply > /tmp/router-apply.log 2>&1
+}
+
+publish() {
+    result=$1
+    request=$2
+    shift 2
+    # Prepare the output in a root-only directory. Rename replaces any
+    # destination symlink without writing through it.
+    if ! { printf '%s\n' "$result"; cat "$@"; } > "$private/result" ||
+        ! chown cfguser:cfguser "$private/result" ||
+        ! mv -fT "$private/result" "$queue/$request.out"; then
+        rm -f "$private/result"
+    fi
+    rm -f "$queue/$request.req"
+}
+
+has_ac600() {
+    for w in /sys/class/net/wlan*; do
+        [ -e "$w" ] || continue
+        case "$(readlink "$w/device/driver" 2>/dev/null || true)" in
+            *rtw88*) return 0 ;;
+        esac
+    done
+    return 1
+}
+
+apply_config
+ac600_seen=0
+has_ac600 && ac600_seen=1
+
+while :; do
+    if [ -e "$queue/apply.req" ] || [ -L "$queue/apply.req" ]; then
+        apply_config
+        publish "$?" apply /tmp/router-apply.log
+        ac600_seen=0
+        has_ac600 && ac600_seen=1
+    fi
+    if [ -e "$queue/adblock.req" ] || [ -L "$queue/adblock.req" ]; then
+        /usr/sbin/router-apply --reload-dns > "$private/adblock.log" 2>&1
+        publish "$?" adblock "$private/adblock.log"
+    fi
+    if [ -e "$queue/scan.req" ] || [ -L "$queue/scan.req" ]; then
+        band=$(timeout -k 1 2 setuidgid cfguser dd if="$queue/scan.req" \
+            iflag=fullblock bs=4 count=1 status=none) || band=
+        /usr/sbin/router-scan "$band" > "$private/scan" 2>&1
+        publish "$?" scan "$private/scan"
+    fi
+    if has_ac600; then
+        if [ "$ac600_seen" -eq 0 ]; then
+            ac600_seen=1
+            sleep 1
+            apply_config
+        fi
+    else
+        ac600_seen=0
+    fi
+    sleep 1
+done

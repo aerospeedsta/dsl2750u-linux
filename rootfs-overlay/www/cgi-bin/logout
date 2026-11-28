@@ -1,0 +1,10 @@
+#!/bin/sh
+. /usr/lib/webui.sh
+require_post
+
+if session_id; then
+    rm -f "$sessions/$sid" ||
+        reply '500 Internal Server Error' 'Could not end the session.'
+fi
+headers '200 OK'
+printf 'Set-Cookie: sid=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0\r\n\r\nSigned out.\n'

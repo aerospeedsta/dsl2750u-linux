@@ -1,0 +1,26 @@
+#!/bin/sh
+. /usr/lib/webui.sh
+require_session
+require_form 8192
+[ "$HTTP_X_ROUTER_REQUEST" = apply ] ||
+    reply '403 Forbidden' 'Use the router configuration form.'
+
+lock_queue apply
+dd bs=1 count="$CONTENT_LENGTH" of="$work/form" status=none ||
+    reply '400 Bad Request' 'Could not read the form.'
+if ! awk -v form="$work/form" -v expected="$CONTENT_LENGTH" -v output=quoted \
+    -f /usr/lib/router-url.awk -f /usr/lib/router-config.awk \
+    "$queue/router.conf" "$work/form" > "$work/config" ||
+    ! /usr/sbin/router-apply --check "$work/config"; then
+    reply '400 Bad Request' 'Invalid configuration. Check the fields and try again.'
+fi
+chmod 640 "$work/config" && mv -fT "$work/config" "$queue/router.conf" ||
+    reply '500 Internal Server Error' 'Could not save the router configuration.'
+
+submit_request apply ''
+case "$result" in
+    0) headers '200 OK'; printf '\r\n'; tail -n +2 "$queue/apply.out" ;;
+    2) reply '400 Bad Request' 'Invalid router configuration.' ;;
+    3) reply '409 Conflict' 'A configuration change or scan is in progress.' ;;
+    *) headers '500 Internal Server Error'; printf '\r\n'; tail -n +2 "$queue/apply.out" ;;
+esac

@@ -1,0 +1,36 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+umask 077
+lock=/tmp/router-network.lock
+mkdir "$lock" 2>/dev/null || { echo 'A configuration change or scan is in progress.'; exit 3; }
+restore=
+trap '[ -z "$restore" ] || ip link set "$restore" down >/dev/null 2>&1; rm -f "$lock/results"; rmdir "$lock"' EXIT
+trap 'exit 1' HUP INT TERM
+
+. /usr/lib/router-radio.sh
+find_radios
+case "$1" in
+    2g) scan_if=$IF_2G ;;
+    5g) scan_if=$IF_AC600 ;;
+    *) echo 'Invalid scan band.'; exit 2 ;;
+esac
+if [ -z "$scan_if" ]; then
+    echo 'Selected radio unavailable.'
+    exit 1
+fi
+flags=$(cat "/sys/class/net/$scan_if/flags") || exit 1
+if [ "$((flags & 1))" -eq 0 ]; then
+    if ! ip link set "$scan_if" up >/dev/null 2>&1; then
+        echo 'Could not bring up the selected radio.'
+        exit 1
+    fi
+    restore=$scan_if
+fi
+if timeout -k 1 15 /usr/sbin/wifi_scan "$scan_if" > "$lock/results" 2>&1 &&
+    grep -qx 'trigger_scan rc=0' "$lock/results" &&
+    grep -q '^get_scan rc=0 total_bss=' "$lock/results"; then
+    grep '^BSS ' "$lock/results" || echo 'No networks found.'
+else
+    echo 'Wi-Fi scan failed. Try again once the selected radio is idle.'
+    exit 1
+fi

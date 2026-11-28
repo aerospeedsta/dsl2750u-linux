@@ -1,0 +1,24 @@
+#!/bin/sh
+. /usr/lib/webui.sh
+require_session
+[ "$REQUEST_METHOD" = GET ] || {
+    headers '405 Method Not Allowed'
+    printf 'Allow: GET\r\n\r\n'
+    exit
+}
+headers '200 OK' application/json
+printf '\r\n'
+awk '
+    FILENAME == "/proc/uptime" { uptime = $1 }
+    $1 == "MemTotal:" { total = $2 }
+    $1 == "MemAvailable:" { available = $2 }
+    $1 ~ /^(br0|br-vlan|wan0|eth0[.]20|wlan0|wlan1|wg0):$/ {
+        interface = substr($1, 1, length($1) - 1)
+        counters = counters separator "\"" interface "\":{\"rx_bytes\":" $2 ",\"tx_bytes\":" $10 "}"
+        separator = ","
+    }
+    END {
+        printf "{\"uptime_seconds\":%s,\"mem_total_kib\":%s,\"mem_available_kib\":%s,\"interfaces\":{%s}}\n",
+            uptime ? uptime : "0", total ? total : "0", available ? available : "0", counters
+    }
+' /proc/uptime /proc/meminfo /proc/net/dev

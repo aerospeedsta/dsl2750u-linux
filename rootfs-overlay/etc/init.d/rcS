@@ -1,0 +1,46 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+[ -c /dev/ttyS0 ] || mount -t devtmpfs devtmpfs /dev
+mount -t tmpfs -o size=8M,mode=0755 tmpfs /tmp
+mount -t tmpfs -o size=2M,mode=0755 tmpfs /var
+mkdir -p /dev/pts /dev/shm /var/run /var/log /tmp/dropbear
+mount -t devpts devpts /dev/pts
+
+echo dsl2750u > /proc/sys/kernel/hostname 2>/dev/null || true
+
+# 1. Always bring up loopback and Ethernet unconditionally FIRST
+ip link set lo up
+ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
+
+if ip link show eth0 >/dev/null 2>&1; then
+    ip link set eth0 down 2>/dev/null || true
+    ip link set eth0 address 90:8d:78:89:f5:76 2>/dev/null || true
+    ip addr add 192.168.1.1/24 dev eth0 2>/dev/null || true
+    ip link set eth0 up
+fi
+
+# 2. Start Dropbear SSH and BusyBox HTTP Web UI unconditionally before touching Wi-Fi
+if [ -x /usr/sbin/dropbear ]; then
+    /usr/sbin/dropbear -s -r /etc/dropbear/dropbear_ed25519_host_key -p 22
+fi
+if mkdir -m 750 /tmp/router-cfg &&
+    mkdir -m 700 /tmp/webui-sessions /tmp/router-private &&
+    cp /etc/router.conf /tmp/router-cfg/router.conf &&
+    cp /etc/adblock.conf /tmp/router-cfg/adblock.conf &&
+    chmod 640 /tmp/router-cfg/router.conf /tmp/router-cfg/adblock.conf &&
+    chown cfguser:cfguser /tmp/router-cfg /tmp/router-cfg/router.conf /tmp/router-cfg/adblock.conf /tmp/webui-sessions; then
+    /usr/sbin/httpd -u cfguser -p 80 -h /www
+    /usr/sbin/router-applyd &
+else
+    echo 'Could not initialize router configuration directories.' >&2
+fi
+
+echo "=== MODERN_FW_BRINGUP_READY ==="
+cat /proc/version
+cat /proc/mtd
+cat /proc/modules 2>/dev/null || true
+ip addr show
+ls -la /sys/class/ieee80211 2>/dev/null || true

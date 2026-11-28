@@ -1,0 +1,24 @@
+#!/bin/sh
+. /usr/lib/webui.sh
+require_session
+require_form 4096
+[ "$HTTP_X_ROUTER_REQUEST" = adblock-update ] ||
+    reply '403 Forbidden' 'Use the DNS blocklist form.'
+
+url=$(timeout -k 1 5 dd bs=1 count="$CONTENT_LENGTH" status=none |
+    awk -v expected="$CONTENT_LENGTH" -f /usr/lib/router-url.awk \
+        -f /usr/lib/router-domain.awk -f /usr/lib/router-adblock-url.awk) ||
+    reply '400 Bad Request' 'Enter a valid http:// blocklist URL.'
+
+lock_queue adblock
+# BusyBox ash uses 512-byte blocks for ulimit -f. Apply the cap while downloading.
+(ulimit -f 1024 && timeout -k 1 15 wget -q -Y off --no-redirect -O "$work/download" "$url") ||
+    reply '502 Bad Gateway' 'The download failed or exceeded 512 KiB.'
+awk -f /usr/lib/router-domain.awk -f /usr/lib/router-adblock.awk "$work/download" > "$work/config" ||
+    reply '400 Bad Request' 'The blocklist is too large or contains no valid domains.'
+chmod 640 "$work/config" && mv -fT "$work/config" "$queue/adblock.conf" ||
+    reply '500 Internal Server Error' 'Could not save the DNS blocklist.'
+
+submit_request adblock ''
+[ "$result" = 0 ] || reply '500 Internal Server Error' 'Could not restart DNS.'
+reply '200 OK' 'DNS blocklist saved.'

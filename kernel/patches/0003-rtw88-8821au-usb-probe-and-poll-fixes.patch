@@ -1,0 +1,298 @@
+--- a/drivers/net/wireless/realtek/rtw88/mac.c
++++ b/drivers/net/wireless/realtek/rtw88/mac.c
+@@ -136,17 +136,34 @@
+ 	return 0;
+ }
+ 
++static bool rtw_is_8821au(struct rtw_dev *rtwdev)
++{
++	return rtwdev->chip->id == RTW_CHIP_TYPE_8821A &&
++	       rtw_hci_type(rtwdev) == RTW_HCI_TYPE_USB;
++}
++
+ static bool do_pwr_poll_cmd(struct rtw_dev *rtwdev, u32 addr, u32 mask, u32 target)
+ {
+ 	u32 val;
+ 
+ 	target &= mask;
+ 
++	/* USB register reads sleep and can take much longer than the poll delay. */
++	if (rtw_hci_type(rtwdev) == RTW_HCI_TYPE_USB)
++		return read_poll_timeout(rtw_read8, val, (val & mask) == target,
++					 1000, 300000, false, rtwdev, addr) == 0;
++
+ 	return read_poll_timeout_atomic(rtw_read8, val, (val & mask) == target,
+ 					50, 50 * RTW_PWR_POLLING_CNT, false,
+ 					rtwdev, addr) == 0;
+ }
+ 
++static void rtw_8821au_stop_mcu(struct rtw_dev *rtwdev)
++{
++	rtw_write8_clr(rtwdev, REG_SYS_FUNC_EN + 1, BIT_FEN_CPUEN);
++	rtw_write8(rtwdev, REG_MCUFW_CTRL, 0);
++}
++
+ static int rtw_pwr_cmd_polling(struct rtw_dev *rtwdev,
+ 			       const struct rtw_pwr_seq_cmd *cmd)
+ {
+@@ -161,10 +178,11 @@
+ 	if (do_pwr_poll_cmd(rtwdev, offset, cmd->mask, cmd->value))
+ 		return 0;
+ 
+-	if (rtw_hci_type(rtwdev) != RTW_HCI_TYPE_PCIE)
++	if (rtw_hci_type(rtwdev) != RTW_HCI_TYPE_PCIE &&
++	    rtw_hci_type(rtwdev) != RTW_HCI_TYPE_USB)
+ 		goto err;
+ 
+-	/* if PCIE, toggle BIT_PFM_WOWL and try again */
++	/* toggle BIT_PFM_WOWL and try again */
+ 	value = rtw_read8(rtwdev, REG_SYS_PW_CTRL);
+ 	if (rtwdev->chip->id == RTW_CHIP_TYPE_8723D)
+ 		rtw_write8(rtwdev, REG_SYS_PW_CTRL, value & ~BIT_PFM_WOWL);
+@@ -177,8 +195,11 @@
+ 		return 0;
+ 
+ err:
+-	rtw_err(rtwdev, "failed to poll offset=0x%x mask=0x%x value=0x%x\n",
+-		offset, cmd->mask, cmd->value);
++	rtw_err(rtwdev, "failed to poll offset=0x%x mask=0x%x value=0x%x got=0x%02x fsm=0x%08x cr=0x%02x\n",
++		offset, cmd->mask, cmd->value,
++		rtw_read8(rtwdev, offset),
++		rtw_read32(rtwdev, REG_APS_FSMCO),
++		rtw_read8(rtwdev, REG_CR));
+ 	return -EBUSY;
+ }
+ 
+@@ -269,6 +290,62 @@
+ }
+ EXPORT_SYMBOL(rtw_pwr_seq_parser);
+ 
++static int rtw_8821au_recover_mac(struct rtw_dev *rtwdev)
++{
++	const u8 requests = (APS_FSMCO_MAC_ENABLE | APS_FSMCO_MAC_OFF |
++			     APS_FSMCO_HW_POWERDOWN) >> 8;
++	u8 cr;
++
++	/* Leave USB/WL suspend and drop stale FSM requests before APFM_OFFMAC. */
++	rtw_write8_clr(rtwdev, REG_APS_FSMCO + 1, requests | GENMASK(4, 2));
++	rtw_write8_clr(rtwdev, REG_USB_SUSPEND_8821A, BIT(0));
++
++	rtw_8821au_stop_mcu(rtwdev);
++	cr = rtw_read8(rtwdev, REG_CR);
++	if (cr == 0xea)
++		return 0;
++	if (cr && cr != 0xff) {
++		rtw_write32_set(rtwdev, REG_FPGA0_XCD_RF_PARA, BIT(6));
++		rtw_write8_clr(rtwdev, REG_SYS_FUNC_EN,
++			       BIT_FEN_BB_RSTB | BIT_FEN_BB_GLB_RST);
++		rtw_write8(rtwdev, REG_RF_CTRL, 0);
++		rtw_write16(rtwdev, REG_CR, 0);
++	}
++
++	/* The disable table waits for APFM_OFFMAC before isolating the MAC. */
++	return rtw_pwr_seq_parser(rtwdev, rtwdev->chip->pwr_off_seq);
++}
++
++int rtw_8821au_mac_enable(struct rtw_dev *rtwdev)
++{
++	const u8 onmac = APS_FSMCO_MAC_ENABLE >> 8;
++	const u8 offmac = APS_FSMCO_MAC_OFF >> 8;
++	u8 fsm, cr;
++	int ret;
++
++	/* Probe can reach this path before any driver has stopped the old MAC. */
++	rtw_write8(rtwdev, REG_RSV_CTRL, 0);
++	fsm = rtw_read8(rtwdev, REG_APS_FSMCO + 1);
++	cr = rtw_read8(rtwdev, REG_CR);
++	if ((fsm & (onmac | offmac)) || (cr && cr != 0xea && cr != 0xff))
++		goto recover;
++
++	ret = rtw_pwr_seq_parser(rtwdev, rtwdev->chip->pwr_on_seq);
++	if (ret != -EBUSY)
++		return ret;
++
++recover:
++	ret = rtw_8821au_recover_mac(rtwdev);
++	if (ret) {
++		rtw_err(rtwdev, "failed to power off MAC for recovery: %d\n", ret);
++		return ret;
++	}
++
++	msleep(10);
++	return rtw_pwr_seq_parser(rtwdev, rtwdev->chip->pwr_on_seq);
++}
++EXPORT_SYMBOL(rtw_8821au_mac_enable);
++
+ static int rtw_mac_power_switch(struct rtw_dev *rtwdev, bool pwr_on)
+ {
+ 	const struct rtw_chip_info *chip = rtwdev->chip;
+@@ -384,8 +461,11 @@
+ 		goto err;
+ 
+ 	ret = rtw_mac_power_switch(rtwdev, true);
+-	if (ret == -EALREADY) {
++	if (ret == -EALREADY ||
++	    (ret == -EBUSY && rtw_hci_type(rtwdev) == RTW_HCI_TYPE_USB)) {
+ 		rtw_mac_power_switch(rtwdev, false);
++		if (rtw_hci_type(rtwdev) == RTW_HCI_TYPE_USB)
++			msleep(10);
+ 
+ 		ret = rtw_mac_pre_system_cfg(rtwdev);
+ 		if (ret)
+--- a/drivers/net/wireless/realtek/rtw88/mac.h
++++ b/drivers/net/wireless/realtek/rtw88/mac.h
+@@ -33,6 +33,7 @@
+ int rtw_pwr_seq_parser(struct rtw_dev *rtwdev,
+ 		       const struct rtw_pwr_seq_cmd * const *cmd_seq);
+ int rtw_mac_power_on(struct rtw_dev *rtwdev);
++int rtw_8821au_mac_enable(struct rtw_dev *rtwdev);
+ void rtw_mac_power_off(struct rtw_dev *rtwdev);
+ void rtw_write_firmware_page(struct rtw_dev *rtwdev, u32 page,
+ 			     const u8 *data, u32 size);
+--- a/drivers/net/wireless/realtek/rtw88/reg.h
++++ b/drivers/net/wireless/realtek/rtw88/reg.h
+@@ -78,6 +78,7 @@
+ #define BIT_WLRFE_4_5_EN	BIT(2)
+ 
+ #define REG_GPIO_PIN_CTRL	0x0044
++#define REG_USB_SUSPEND_8821A	0x004a
+ 
+ #define REG_LED_CFG		0x004C
+ #define BIT_LNAON_SEL_EN	BIT(26)
+--- a/drivers/net/wireless/realtek/rtw88/rtw8821au.c
++++ b/drivers/net/wireless/realtek/rtw88/rtw8821au.c
+@@ -69,6 +69,7 @@
+ 	.name = KBUILD_MODNAME,
+ 	.id_table = rtw_8821au_id_table,
+ 	.probe = rtw_usb_probe,
++	.shutdown = rtw_usb_shutdown,
+ 	.disconnect = rtw_usb_disconnect,
+ };
+ module_usb_driver(rtw_8821au_driver);
+--- a/drivers/net/wireless/realtek/rtw88/rtw88xxa.c
++++ b/drivers/net/wireless/realtek/rtw88/rtw88xxa.c
+@@ -1045,7 +1045,8 @@
+ 	 * it probably occurs some problem for double initial
+ 	 * procedure.
+ 	 */
+-	rtw88xxau_hw_reset(rtwdev);
++	if (chip->id == RTW_CHIP_TYPE_8812A)
++		rtw88xxau_hw_reset(rtwdev);
+ 
+ 	ret = rtw88xxau_init_power_on(rtwdev);
+ 	if (ret) {
+--- a/drivers/net/wireless/realtek/rtw88/usb.c
++++ b/drivers/net/wireless/realtek/rtw88/usb.c
+@@ -5,6 +5,7 @@
+ #include <linux/ip.h>
+ #include <linux/module.h>
+ #include <linux/mutex.h>
++#include <linux/rtnetlink.h>
+ #include <linux/udp.h>
+ #include <linux/usb.h>
+ #include "main.h"
+@@ -121,7 +122,7 @@
+ 
+ static void rtw_usb_write(struct rtw_dev *rtwdev, u32 addr, u32 val, int len)
+ {
+-	struct rtw_usb *rtwusb = (struct rtw_usb *)rtwdev->priv;
++	struct rtw_usb *rtwusb = rtw_get_usb_priv(rtwdev);
+ 	struct usb_device *udev = rtwusb->udev;
+ 	unsigned long flags;
+ 	__le32 *data;
+@@ -1320,6 +1321,41 @@
+ 	}
+ }
+ 
++static int rtw_usb_ac600_chip_info_setup(struct rtw_dev *rtwdev)
++{
++	struct rtw_usb *rtwusb = rtw_get_usb_priv(rtwdev);
++	struct usb_device *udev = rtwusb->udev;
++	u8 fsm;
++	int ret;
++	int reset;
++
++	/* The generic register accessor returns zero on transfer failure. */
++	ret = usb_control_msg_recv(udev, 0, RTW_USB_CMD_REQ, RTW_USB_CMD_READ,
++				   REG_APS_FSMCO + 1, RTW_USB_VENQT_CMD_IDX,
++				   &fsm, sizeof(fsm), 100, GFP_KERNEL);
++	if (!ret) {
++		ret = rtw_chip_info_setup(rtwdev);
++		if (ret != -EBUSY)
++			return ret;
++	} else if (ret != -EPROTO && ret != -EPIPE && ret != -ETIMEDOUT) {
++		return ret;
++	}
++
++	/* Probe holds the USB device lock and has not submitted any data URBs. */
++	rtw_warn(rtwdev, "chip setup stalled (%d), resetting USB device once\n", ret);
++	reset = usb_reset_device(udev);
++	if (reset)
++		return reset;
++
++	ret = usb_control_msg_recv(udev, 0, RTW_USB_CMD_REQ, RTW_USB_CMD_READ,
++				   REG_APS_FSMCO + 1, RTW_USB_VENQT_CMD_IDX,
++				   &fsm, sizeof(fsm), 100, GFP_KERNEL);
++	if (ret)
++		return ret;
++
++	return rtw_chip_info_setup(rtwdev);
++}
++
+ int rtw_usb_probe(struct usb_interface *intf, const struct usb_device_id *id)
+ {
+ 	struct rtw_dev *rtwdev;
+@@ -1369,7 +1405,11 @@
+ 		goto err_destroy_txwq;
+ 	}
+ 
+-	ret = rtw_chip_info_setup(rtwdev);
++	if (le16_to_cpu(rtwusb->udev->descriptor.idVendor) == 0x2357 &&
++	    le16_to_cpu(rtwusb->udev->descriptor.idProduct) == 0x011e)
++		ret = rtw_usb_ac600_chip_info_setup(rtwdev);
++	else
++		ret = rtw_chip_info_setup(rtwdev);
+ 	if (ret) {
+ 		rtw_err(rtwdev, "failed to setup chip information\n");
+ 		goto err_destroy_rxwq;
+@@ -1418,6 +1458,30 @@
+ }
+ EXPORT_SYMBOL(rtw_usb_probe);
+ 
++void rtw_usb_shutdown(struct usb_interface *intf)
++{
++	struct ieee80211_hw *hw = usb_get_intfdata(intf);
++	struct rtw_dev *rtwdev;
++
++	if (!hw)
++		return;
++
++	rtwdev = hw->priv;
++
++	/* Close interfaces through mac80211 so traffic and power work stop first. */
++	rtnl_lock();
++	cfg80211_shutdown_all_interfaces(hw->wiphy);
++	rtnl_unlock();
++
++	mutex_lock(&rtwdev->mutex);
++	if (test_bit(RTW_FLAG_POWERON, rtwdev->flags))
++		rtwdev->chip->ops->power_off(rtwdev);
++	mutex_unlock(&rtwdev->mutex);
++
++	rtw_usb_cancel_rx_bufs(rtw_get_usb_priv(rtwdev));
++}
++EXPORT_SYMBOL(rtw_usb_shutdown);
++
+ void rtw_usb_disconnect(struct usb_interface *intf)
+ {
+ 	struct ieee80211_hw *hw = usb_get_intfdata(intf);
+--- a/drivers/net/wireless/realtek/rtw88/usb.h
++++ b/drivers/net/wireless/realtek/rtw88/usb.h
+@@ -103,6 +103,7 @@
+ }
+ 
+ int rtw_usb_probe(struct usb_interface *intf, const struct usb_device_id *id);
++void rtw_usb_shutdown(struct usb_interface *intf);
+ void rtw_usb_disconnect(struct usb_interface *intf);
+ 
+ #endif
