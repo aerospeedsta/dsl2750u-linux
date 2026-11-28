@@ -72,8 +72,8 @@ if [ ! -x "$STAGE/bin/busybox" ]; then
     -e 's/^CONFIG_SHA1_HWACCEL=y/# CONFIG_SHA1_HWACCEL is not set/' \
     -e 's/^CONFIG_SHA256_HWACCEL=y/# CONFIG_SHA256_HWACCEL is not set/' \
     "$US_BUILD/busybox-${BUSYBOX_VER}/.config"
-  make -C "$US_BUILD/busybox-${BUSYBOX_VER}" -j"$JOBS" ARCH=mips CC="$CC" CFLAGS="$CFLAGS" LDFLAGS="-static"
-  make -C "$US_BUILD/busybox-${BUSYBOX_VER}" ARCH=mips CONFIG_PREFIX="$STAGE" install
+  make -C "$US_BUILD/busybox-${BUSYBOX_VER}" -j"$JOBS" ARCH=mips CROSS_COMPILE="${CC%gcc}" CFLAGS="$CFLAGS" LDFLAGS="-static"
+  make -C "$US_BUILD/busybox-${BUSYBOX_VER}" ARCH=mips CROSS_COMPILE="${CC%gcc}" CONFIG_PREFIX="$STAGE" install
   "$STRIP" "$STAGE/bin/busybox"
 fi
 
