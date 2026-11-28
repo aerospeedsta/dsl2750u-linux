@@ -27,6 +27,9 @@ fi
 cat > "$MCM_DIR/config.mak" <<EOF
 TARGET = mips-linux-muslsf
 OUTPUT = $TOOLCHAIN_DIR
+GCC_VER = 14.2.0
+BINUTILS_VER = 2.42
+MUSL_VER = 1.2.5
 GCC_CONFIG += --with-arch=mips1 --with-abi=32 --with-float=soft --disable-nls
 COMMON_CONFIG += CFLAGS="-O2" CXXFLAGS="-O2"
 EOF
