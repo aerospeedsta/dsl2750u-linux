@@ -13,9 +13,9 @@ KOUT="$BUILD_DIR/kernel-$LINUX_VER"
 STAGE="$BUILD_DIR/rootfs"
 OUT_IMG="$BUILD_DIR/dsl2750u-linux${LINUX_VER}-$VERSION.img"
 
-# Build host test_vendor_lzma if not yet built
+# Build host test_vendor_lzma if vendor LzmaDecode.c is present
 TEST_LZMA="$BUILD_DIR/test_vendor_lzma"
-if [ ! -x "$TEST_LZMA" ]; then
+if [ -f "$ROOT_DIR/tools/lzma_stub/LzmaDecode.c" ] && [ ! -x "$TEST_LZMA" ]; then
   echo "[pack] Building host test_vendor_lzma ..."
   cc -O2 -I "$ROOT_DIR/tools/lzma_stub" \
     "$ROOT_DIR/tools/test_vendor_lzma.c" "$ROOT_DIR/tools/lzma_stub"/*.c \
@@ -57,7 +57,21 @@ if [ -f "$ROOT_DIR/hardware_capture/mtd0.A.bin" ] && [ -f "$ROOT_DIR/hardware_ca
 fi
 
 python3 "$ROOT_DIR/tools/pack_tbs.py" "${PACK_ARGS[@]}"
-"$TEST_LZMA" "$BUILD_DIR/kernel.lzma" "$KOUT/vmlinux.bin"
+if [ -x "$TEST_LZMA" ]; then
+  "$TEST_LZMA" "$BUILD_DIR/kernel.lzma" "$KOUT/vmlinux.bin"
+else
+  python3 - "$BUILD_DIR/kernel.lzma" "$KOUT/vmlinux.bin" <<'EOF'
+import lzma, struct, sys
+comp = open(sys.argv[1], "rb").read()
+raw = open(sys.argv[2], "rb").read()
+props, dict_sz, unc_sz = struct.unpack("<BIQ", comp[:13])
+assert props == 0x5d, f"unexpected LZMA props: 0x{props:02x}"
+assert dict_sz <= 8 * 1024 * 1024, f"LZMA dict too large for bootloader: {dict_sz}"
+assert unc_sz == len(raw), f"LZMA uncompressed size mismatch: {unc_sz} != {len(raw)}"
+assert lzma.decompress(comp, format=lzma.FORMAT_ALONE) == raw, "LZMA roundtrip mismatch"
+print(f"python3 lzma FORMAT_ALONE verify OK: props=0x{props:02x} dict={dict_sz} raw_match=1 ({len(raw)} bytes)")
+EOF
+fi
 sha256sum "$OUT_IMG" > "$OUT_IMG.sha256"
 cat "$OUT_IMG.sha256"
 echo "[pack] Ready to flash via HTTP recovery: $OUT_IMG"
