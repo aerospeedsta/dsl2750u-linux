@@ -39,12 +39,6 @@ fetch() {
   fi
 }
 
-echo "[userspace] Building tiny C helpers (insmod, rmmod, sysupgrade) ..."
-"$CC" $CFLAGS -o "$STAGE/sbin/insmod" "$ROOT_DIR/tools/insmod.c"
-"$CC" $CFLAGS -o "$STAGE/sbin/rmmod" "$ROOT_DIR/tools/rmmod.c"
-"$CC" $CFLAGS -o "$STAGE/usr/sbin/sysupgrade" "$ROOT_DIR/tools/sysupgrade.c"
-"$STRIP" "$STAGE/sbin/insmod" "$STAGE/sbin/rmmod" "$STAGE/usr/sbin/sysupgrade"
-
 echo "[userspace] Fetching upstream tarballs ..."
 fetch "https://busybox.net/downloads/busybox-${BUSYBOX_VER}.tar.bz2" "busybox-${BUSYBOX_VER}.tar.bz2"
 fetch "https://matt.ucc.asn.au/dropbear/releases/dropbear-${DROPBEAR_VER}.tar.bz2" "dropbear-${DROPBEAR_VER}.tar.bz2"
@@ -62,12 +56,24 @@ if [ ! -x "$STAGE/bin/busybox" ]; then
   echo "[userspace] Building BusyBox ${BUSYBOX_VER} ..."
   rm -rf "$US_BUILD/busybox-${BUSYBOX_VER}"
   tar -xjf "$DL_DIR/busybox-${BUSYBOX_VER}.tar.bz2" -C "$US_BUILD"
-  make -C "$US_BUILD/busybox-${BUSYBOX_VER}" defconfig
-  sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/; s/^CONFIG_TC=y/# CONFIG_TC is not set/' "$US_BUILD/busybox-${BUSYBOX_VER}/.config"
-  make -C "$US_BUILD/busybox-${BUSYBOX_VER}" -j"$JOBS" CC="$CC" CFLAGS="$CFLAGS" LDFLAGS="-static"
-  make -C "$US_BUILD/busybox-${BUSYBOX_VER}" CONFIG_PREFIX="$STAGE" install
+  make -C "$US_BUILD/busybox-${BUSYBOX_VER}" ARCH=mips defconfig
+  sed -i \
+    -e 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' \
+    -e 's/^CONFIG_TC=y/# CONFIG_TC is not set/' \
+    -e 's/^CONFIG_SHA1_HWACCEL=y/# CONFIG_SHA1_HWACCEL is not set/' \
+    -e 's/^CONFIG_SHA256_HWACCEL=y/# CONFIG_SHA256_HWACCEL is not set/' \
+    "$US_BUILD/busybox-${BUSYBOX_VER}/.config"
+  make -C "$US_BUILD/busybox-${BUSYBOX_VER}" -j"$JOBS" ARCH=mips CC="$CC" CFLAGS="$CFLAGS" LDFLAGS="-static"
+  make -C "$US_BUILD/busybox-${BUSYBOX_VER}" ARCH=mips CONFIG_PREFIX="$STAGE" install
   "$STRIP" "$STAGE/bin/busybox"
 fi
+
+echo "[userspace] Building tiny C helpers (insmod, rmmod, sysupgrade) ..."
+rm -f "$STAGE/sbin/insmod" "$STAGE/sbin/rmmod"
+"$CC" $CFLAGS -o "$STAGE/sbin/insmod" "$ROOT_DIR/tools/insmod.c"
+"$CC" $CFLAGS -o "$STAGE/sbin/rmmod" "$ROOT_DIR/tools/rmmod.c"
+"$CC" $CFLAGS -o "$STAGE/usr/sbin/sysupgrade" "$ROOT_DIR/tools/sysupgrade.c"
+"$STRIP" "$STAGE/sbin/insmod" "$STAGE/sbin/rmmod" "$STAGE/usr/sbin/sysupgrade"
 
 # 2. Dropbear (key-only SSH server)
 if [ ! -x "$STAGE/usr/sbin/dropbear" ]; then
@@ -76,7 +82,7 @@ if [ ! -x "$STAGE/usr/sbin/dropbear" ]; then
   tar -xjf "$DL_DIR/dropbear-${DROPBEAR_VER}.tar.bz2" -C "$US_BUILD"
   (cd "$US_BUILD/dropbear-${DROPBEAR_VER}" && \
     CC="$CC" CFLAGS="$CFLAGS" LDFLAGS="-static" \
-    ./configure --host=mips-linux-musl --disable-zlib --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx && \
+    ./configure --host=mips-linux-musl --disable-zlib --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx --disable-loginfunc --disable-harden && \
     make -j"$JOBS" PROGRAMS="dropbear dropbearkey" STATIC=1)
   cp "$US_BUILD/dropbear-${DROPBEAR_VER}/dropbear" "$STAGE/usr/sbin/dropbear"
   cp "$US_BUILD/dropbear-${DROPBEAR_VER}/dropbearkey" "$STAGE/usr/bin/dropbearkey"
@@ -89,7 +95,7 @@ if [ ! -x "$STAGE/usr/sbin/dnsmasq" ]; then
   rm -rf "$US_BUILD/dnsmasq-${DNSMASQ_VER}"
   tar -xJf "$DL_DIR/dnsmasq-${DNSMASQ_VER}.tar.xz" -C "$US_BUILD"
   make -C "$US_BUILD/dnsmasq-${DNSMASQ_VER}" -j"$JOBS" CC="$CC" \
-    CFLAGS="$CFLAGS -DNO_DHCP6 -DNO_TFTP -DNO_SCRIPT -DNO_AUTH -DNO_IPSET -DNO_LOOP -DNO_INOTIFY" LDFLAGS="-static"
+    CFLAGS="$CFLAGS" COPTS="-DNO_DHCP6 -DNO_TFTP -DNO_SCRIPT -DNO_AUTH -DNO_IPSET -DNO_LOOP -DNO_INOTIFY" LDFLAGS="-static"
   cp "$US_BUILD/dnsmasq-${DNSMASQ_VER}/src/dnsmasq" "$STAGE/usr/sbin/dnsmasq"
   "$STRIP" "$STAGE/usr/sbin/dnsmasq"
 fi
@@ -151,7 +157,7 @@ CONFIG_NO_DUMP_STATE=y
 EOF
   PKG_CONFIG_PATH="$SYS_STAGE/lib/pkgconfig" \
     make -C "$US_BUILD/hostapd-${HOSTAPD_VER}/hostapd" -j"$JOBS" \
-    CC="$CC" CFLAGS="-march=mips1 -msoft-float -EB -Os -I$SYS_STAGE/include" \
+    CC="$CC" EXTRA_CFLAGS="-march=mips1 -msoft-float -EB -Os -I$SYS_STAGE/include" \
     LDFLAGS="-static -L$SYS_STAGE/lib" LIBS="-lnl-tiny" hostapd
   cp "$US_BUILD/hostapd-${HOSTAPD_VER}/hostapd/hostapd" "$STAGE/usr/sbin/hostapd"
   "$STRIP" "$STAGE/usr/sbin/hostapd"
@@ -182,7 +188,7 @@ CONFIG_NO_CONFIG_WRITE=y
 EOF
   PKG_CONFIG_PATH="$SYS_STAGE/lib/pkgconfig" \
     make -C "$US_BUILD/wpa_supplicant-${WPA_SUPPLICANT_VER}/wpa_supplicant" -j"$JOBS" \
-    CC="$CC" CFLAGS="-march=mips1 -msoft-float -EB -Os -I$SYS_STAGE/include" \
+    CC="$CC" EXTRA_CFLAGS="-march=mips1 -msoft-float -EB -Os -I$SYS_STAGE/include" \
     LDFLAGS="-static -L$SYS_STAGE/lib" LIBS="-lnl-tiny" wpa_supplicant
   cp "$US_BUILD/wpa_supplicant-${WPA_SUPPLICANT_VER}/wpa_supplicant/wpa_supplicant" "$STAGE/usr/sbin/wpa_supplicant"
   "$STRIP" "$STAGE/usr/sbin/wpa_supplicant"
@@ -210,7 +216,7 @@ if [ ! -x "$STAGE/usr/sbin/nft" ]; then
     PKG_CONFIG_PATH="$SYS_STAGE/lib/pkgconfig" CC="$CC" AR="$AR" RANLIB="$RANLIB" \
     CFLAGS="-march=mips1 -msoft-float -EB -Os -I$SYS_STAGE/include" LDFLAGS="-static -L$SYS_STAGE/lib" \
     ./configure --host=mips-linux-musl --prefix=/usr --enable-static --disable-shared \
-      --without-cli --disable-python --disable-man-doc --with-mini-gmp && \
+      --without-cli --disable-python --disable-man-doc --with-mini-gmp --without-xtables --without-json && \
     make -j"$JOBS" LDFLAGS="-all-static -L$SYS_STAGE/lib" && \
     cp src/nft "$STAGE/usr/sbin/nft")
   "$STRIP" "$STAGE/usr/sbin/nft"

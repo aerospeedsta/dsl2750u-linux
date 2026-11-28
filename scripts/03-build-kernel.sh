@@ -56,13 +56,21 @@ echo "[kernel] Running strict MIPS-I ISA audit ..."
 python3 "$ROOT_DIR/tools/isa-audit.py" kernel "$KOUT/vmlinux"
 
 echo "[kernel] Checking RAM decompression ceiling (.bss end < 0x80600000) ..."
-"${CC_PREFIX}readelf" -S "$KOUT/vmlinux" | awk '
-  /\.bss/ {
-    addr = strtonum("0x" $5); size = strtonum("0x" $7); end = addr + size;
-    margin = 0x80600000 - end;
-    printf("[kernel] .bss end=0x%08x (margin below 0x80600000: %d bytes)\n", end, margin);
-    if (end >= 0x80600000) { print "ERROR: vmlinux + .bss exceeds 0x80600000!" > "/dev/stderr"; exit 1 }
-  }
+"${CC_PREFIX}readelf" -W -S "$KOUT/vmlinux" | python3 -c '
+import sys
+for line in sys.stdin:
+    parts = line.split()
+    if ".bss" in parts:
+        idx = parts.index(".bss")
+        addr = int(parts[idx + 2], 16)
+        size = int(parts[idx + 4], 16)
+        end = addr + size
+        margin = 0x80600000 - end
+        print(f"[kernel] .bss end=0x{end:08x} (margin below 0x80600000: {margin} bytes)")
+        if end >= 0x80600000:
+            sys.exit("ERROR: vmlinux + .bss exceeds 0x80600000!")
+        sys.exit(0)
+sys.exit("ERROR: .bss section not found in vmlinux!")
 '
 
 echo "[kernel] Creating vmlinux.bin and stripping .ko modules into $STAGE/lib/modules/ ..."
