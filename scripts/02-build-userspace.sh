@@ -248,7 +248,7 @@ fi
 
 # 9. Upstream Wi-Fi firmware blobs + regulatory.db (redistributable from kernel.org)
 echo "[userspace] Fetching upstream Wi-Fi firmware blobs (rtl8192ee, rtw8821a, regulatory.db) ..."
-fetch "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtlwifi/rtl8192eefw.bin" "rtl8192eefw.bin" "https://gitlab.com/kernel-firmware/linux-firmware/-/raw/main/rtlwifi/rtl8192eefw.bin"
+fetch "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtlwifi/rtl8192eu_nic.bin" "rtl8192eefw.bin" "https://gitlab.com/kernel-firmware/linux-firmware/-/raw/main/rtlwifi/rtl8192eu_nic.bin"
 fetch "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/rtw88/rtw8821a_fw.bin" "rtw8821a_fw.bin" "https://gitlab.com/kernel-firmware/linux-firmware/-/raw/main/rtw88/rtw8821a_fw.bin"
 fetch "https://git.kernel.org/pub/scm/linux/kernel/git/sforshee/wireless-regdb.git/plain/regulatory.db" "regulatory.db"
 fetch "https://git.kernel.org/pub/scm/linux/kernel/git/sforshee/wireless-regdb.git/plain/regulatory.db.p7s" "regulatory.db.p7s"
