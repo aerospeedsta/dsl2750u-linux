@@ -31,16 +31,30 @@ RANLIB="${CC%gcc}ranlib"
 STRIP="${CC%gcc}strip"
 CFLAGS="-march=mips1 -msoft-float -EB -Os -static"
 
+verify_download() {
+  local f="$1"
+  case "$f" in
+    *.tar.xz)  xz -t "$f" >/dev/null 2>&1 ;;
+    *.tar.bz2) bzip2 -t "$f" >/dev/null 2>&1 ;;
+    *.tar.gz)  gzip -t "$f" >/dev/null 2>&1 ;;
+    *)         [ -s "$f" ] ;;
+  esac
+}
+
 fetch() {
   local url="$1" file="$DL_DIR/$2" fallback="${3:-}"
+  if [ -f "$file" ] && ! verify_download "$file"; then
+    echo "[userspace] Cached $2 is corrupt; re-downloading ..."
+    rm -f "$file"
+  fi
   if [ ! -f "$file" ]; then
     echo "[userspace] Downloading $2 ..."
-    if curl -fsSL --connect-timeout 20 --max-time 120 --retry 2 --retry-delay 3 "$url" -o "$file.tmp"; then
+    if curl -fsSL --connect-timeout 20 --max-time 120 --retry 2 --retry-delay 3 "$url" -o "$file.tmp" && verify_download "$file.tmp"; then
       mv "$file.tmp" "$file"
     elif [ -n "$fallback" ]; then
       echo "[userspace] Primary failed for $2; trying fallback mirror ..."
       rm -f "$file.tmp"
-      curl -fsSL --connect-timeout 20 --max-time 120 --retry 2 --retry-delay 3 "$fallback" -o "$file.tmp" && mv "$file.tmp" "$file"
+      curl -fsSL --connect-timeout 20 --max-time 120 --retry 2 --retry-delay 3 "$fallback" -o "$file.tmp" && verify_download "$file.tmp" && mv "$file.tmp" "$file"
     else
       rm -f "$file.tmp"
       return 1
@@ -52,7 +66,7 @@ echo "[userspace] Fetching upstream tarballs ..."
 fetch "https://busybox.net/downloads/busybox-${BUSYBOX_VER}.tar.bz2" "busybox-${BUSYBOX_VER}.tar.bz2" "https://sources.buildroot.net/busybox/busybox-${BUSYBOX_VER}.tar.bz2"
 fetch "https://matt.ucc.asn.au/dropbear/releases/dropbear-${DROPBEAR_VER}.tar.bz2" "dropbear-${DROPBEAR_VER}.tar.bz2" "https://sources.buildroot.net/dropbear/dropbear-${DROPBEAR_VER}.tar.bz2"
 fetch "https://thekelleys.org.uk/dnsmasq/dnsmasq-${DNSMASQ_VER}.tar.xz" "dnsmasq-${DNSMASQ_VER}.tar.xz" "https://sources.buildroot.net/dnsmasq/dnsmasq-${DNSMASQ_VER}.tar.xz"
-fetch "https://git.zx2c4.com/wireguard-tools/snapshot/wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz" "wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz" "https://sources.buildroot.net/wireguard-tools/wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz"
+fetch "https://sources.buildroot.net/wireguard-tools/wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz" "wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz" "https://git.zx2c4.com/wireguard-tools/snapshot/wireguard-tools-${WIREGUARD_TOOLS_VER}.tar.xz"
 fetch "https://github.com/openwrt/libnl-tiny/archive/refs/heads/master.tar.gz" "libnl-tiny.tar.gz"
 fetch "https://w1.fi/releases/hostapd-${HOSTAPD_VER}.tar.gz" "hostapd-${HOSTAPD_VER}.tar.gz" "https://sources.buildroot.net/hostapd/hostapd-${HOSTAPD_VER}.tar.gz"
 fetch "https://w1.fi/releases/wpa_supplicant-${WPA_SUPPLICANT_VER}.tar.gz" "wpa_supplicant-${WPA_SUPPLICANT_VER}.tar.gz" "https://sources.buildroot.net/wpa_supplicant/wpa_supplicant-${WPA_SUPPLICANT_VER}.tar.gz"
